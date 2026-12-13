@@ -1,5 +1,5 @@
 name: itemrestrictions_e2e
-description: End-to-end verification of ItemRestrictions on Minecraft 26.3 across Fabric and NeoForge.
+description: End-to-end verification of ItemRestrictions on Minecraft 26.4 across Fabric and NeoForge.
 
 topology:
   server: true
@@ -415,7 +415,7 @@ cases:
       - server.run_command:
           command: "kill @e[type=minecraft:pig]"
 
-  - name: brewing_restriction_26_3
+  - name: brewing_restriction
     steps:
       - client.alice.screen.close: {}
       - server.run_command:
@@ -475,6 +475,1024 @@ cases:
               save_as: allowed_brew
           expr: 'allowed_brew.result > 0'
       - client.alice.screen.close: {}
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: restriction_message_is_rendered
+    steps:
+      # Ticking is frozen for the first screenshot, so the server has not sent the restriction yet.
+      # The contents of both screens are identical: only the message may differ. All recipes are unlocked
+      # up front and the toasts are waited out, because their icons are animated.
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.run_command:
+          command: 'kill @e[type=minecraft:item]'
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.run_command:
+          command: 'recipe give alice *'
+      - client.alice.wait_ticks:
+          ticks: 240
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:brewing_stand"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: msg_screen
+          expr: 'msg_screen.open == true'
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 90.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 90.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_move:
+          x: 1
+          y: 1
+      - server.run_command:
+          command: 'tick freeze'
+      - server.run_command:
+          command: 'data merge block 0 4 2 {Fuel:20b,Items:[{Slot:0b,id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:awkward"}}},{Slot:3b,id:"minecraft:sugar",count:1}]}'
+      - server.wait_ticks:
+          ticks: 10
+      - client.alice.wait_ticks:
+          ticks: 10
+      - client.alice.screenshot:
+          name: "brewing_without_message"
+      - server.run_command:
+          command: 'tick unfreeze'
+      - server.wait_ticks:
+          ticks: 10
+      - client.alice.wait_ticks:
+          ticks: 10
+      - client.alice.screenshot:
+          name: "brewing_with_message"
+          must_differ_from: "brewing_without_message"
+          min_dssim: 0.003
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: craft_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.run_command:
+          command: 'kill @e[type=minecraft:item]'
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 0.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 0.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.key:
+          key: "key.keyboard.e"
+          action: "tap"
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: inv_screen
+          expr: 'inv_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.0 with minecraft:stone'
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.1 with minecraft:stone'
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.2 with minecraft:stone'
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.3 with minecraft:stone'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${inv_screen.width / 2 - 88 + 162}"
+          y: "${inv_screen.height / 2 - 83 + 36}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor *'
+          save_as: blocked_craft
+      - assert:
+          expr: 'blocked_craft.result == 0'
+          message: "Crafting restricted minecraft:stone_bricks must be blocked"
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.0 with minecraft:oak_planks'
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.1 with minecraft:oak_planks'
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.2 with minecraft:oak_planks'
+      - server.run_command:
+          command: 'item replace entity alice player.crafting.3 with minecraft:oak_planks'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${inv_screen.width / 2 - 88 + 162}"
+          y: "${inv_screen.height / 2 - 83 + 36}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor minecraft:crafting_table'
+          save_as: allowed_craft
+      - assert:
+          expr: 'allowed_craft.result == 1'
+          message: "Crafting unrestricted minecraft:crafting_table must work"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+
+  - name: smelt_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.run_command:
+          command: 'kill @e[type=minecraft:item]'
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:smoker"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: smoker_screen
+          expr: 'smoker_screen.open == true'
+      - server.run_command:
+          command: 'item replace block 0 4 2 container.1 with minecraft:coal'
+      - server.run_command:
+          command: 'item replace block 0 4 2 container.0 with minecraft:beef'
+      - server.wait_ticks:
+          ticks: 15
+      - server.run_command:
+          command: 'data get block 0 4 2 cooking_time_spent'
+          save_as: blocked_smelt
+      - assert:
+          expr: 'blocked_smelt.result == 0'
+          message: "Smelting restricted minecraft:cooked_beef must not progress"
+      - server.run_command:
+          command: 'item replace block 0 4 2 container.0 with minecraft:porkchop'
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command:
+              command: "data get block 0 4 2 cooking_time_spent"
+              save_as: allowed_smelt
+          expr: 'allowed_smelt.result > 0'
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: anvil_repair_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.run_command:
+          command: 'kill @e[type=minecraft:item]'
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.run_command:
+          command: 'xp set alice 30 levels'
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:anvil"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: anvil_blocked_screen
+          expr: 'anvil_blocked_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:copper_pickaxe[damage=100]'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:copper_ingot'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_blocked_screen.width / 2 - 88 + 16}"
+          y: "${anvil_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_blocked_screen.width / 2 - 88 + 35}"
+          y: "${anvil_blocked_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_blocked_screen.width / 2 - 88 + 34}"
+          y: "${anvil_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_blocked_screen.width / 2 - 88 + 84}"
+          y: "${anvil_blocked_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_blocked_screen.width / 2 - 88 + 142}"
+          y: "${anvil_blocked_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor *'
+          save_as: anvil_blocked
+      - assert:
+          expr: 'anvil_blocked.result == 0'
+          message: "Repairing restricted minecraft:copper_pickaxe in an anvil must be blocked"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:anvil"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: anvil_allowed_screen
+          expr: 'anvil_allowed_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:iron_pickaxe[damage=100]'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:iron_ingot'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_allowed_screen.width / 2 - 88 + 16}"
+          y: "${anvil_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_allowed_screen.width / 2 - 88 + 35}"
+          y: "${anvil_allowed_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_allowed_screen.width / 2 - 88 + 34}"
+          y: "${anvil_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_allowed_screen.width / 2 - 88 + 84}"
+          y: "${anvil_allowed_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${anvil_allowed_screen.width / 2 - 88 + 142}"
+          y: "${anvil_allowed_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor minecraft:iron_pickaxe'
+          save_as: anvil_allowed
+      - assert:
+          expr: 'anvil_allowed.result == 1'
+          message: "Repairing unrestricted minecraft:iron_pickaxe in an anvil must work"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: grindstone_repair_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.run_command:
+          command: 'kill @e[type=minecraft:item]'
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:grindstone"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: grindstone_blocked_screen
+          expr: 'grindstone_blocked_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:copper_pickaxe[damage=100]'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:copper_pickaxe[damage=100]'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_blocked_screen.width / 2 - 88 + 16}"
+          y: "${grindstone_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_blocked_screen.width / 2 - 88 + 57}"
+          y: "${grindstone_blocked_screen.height / 2 - 83 + 27}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_blocked_screen.width / 2 - 88 + 34}"
+          y: "${grindstone_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_blocked_screen.width / 2 - 88 + 57}"
+          y: "${grindstone_blocked_screen.height / 2 - 83 + 48}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_blocked_screen.width / 2 - 88 + 137}"
+          y: "${grindstone_blocked_screen.height / 2 - 83 + 42}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor *'
+          save_as: grindstone_blocked
+      - assert:
+          expr: 'grindstone_blocked.result == 0'
+          message: "Repairing restricted minecraft:copper_pickaxe in a grindstone must be blocked"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:grindstone"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: grindstone_allowed_screen
+          expr: 'grindstone_allowed_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:iron_pickaxe[damage=100]'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:iron_pickaxe[damage=100]'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_allowed_screen.width / 2 - 88 + 16}"
+          y: "${grindstone_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_allowed_screen.width / 2 - 88 + 57}"
+          y: "${grindstone_allowed_screen.height / 2 - 83 + 27}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_allowed_screen.width / 2 - 88 + 34}"
+          y: "${grindstone_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_allowed_screen.width / 2 - 88 + 57}"
+          y: "${grindstone_allowed_screen.height / 2 - 83 + 48}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${grindstone_allowed_screen.width / 2 - 88 + 137}"
+          y: "${grindstone_allowed_screen.height / 2 - 83 + 42}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor minecraft:iron_pickaxe'
+          save_as: grindstone_allowed
+      - assert:
+          expr: 'grindstone_allowed.result == 1'
+          message: "Repairing unrestricted minecraft:iron_pickaxe in a grindstone must work"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: enchant_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.run_command:
+          command: 'kill @e[type=minecraft:item]'
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.run_command:
+          command: 'xp set alice 30 levels'
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:enchanting_table"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: enchant_blocked_screen
+          expr: 'enchant_blocked_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:copper_pickaxe'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:lapis_lazuli 3'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_blocked_screen.width / 2 - 88 + 16}"
+          y: "${enchant_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_blocked_screen.width / 2 - 88 + 23}"
+          y: "${enchant_blocked_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_blocked_screen.width / 2 - 88 + 34}"
+          y: "${enchant_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_blocked_screen.width / 2 - 88 + 43}"
+          y: "${enchant_blocked_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_blocked_screen.width / 2 - 88 + 114}"
+          y: "${enchant_blocked_screen.height / 2 - 83 + 23}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.player.query:
+          name: "alice"
+          save_as: enchant_blocked
+      - assert:
+          expr: 'enchant_blocked.xp_level == 30'
+          message: "Enchanting restricted minecraft:copper_pickaxe must be blocked"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:enchanting_table"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: enchant_allowed_screen
+          expr: 'enchant_allowed_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:iron_pickaxe'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:lapis_lazuli 3'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_allowed_screen.width / 2 - 88 + 16}"
+          y: "${enchant_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_allowed_screen.width / 2 - 88 + 23}"
+          y: "${enchant_allowed_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_allowed_screen.width / 2 - 88 + 34}"
+          y: "${enchant_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_allowed_screen.width / 2 - 88 + 43}"
+          y: "${enchant_allowed_screen.height / 2 - 83 + 55}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${enchant_allowed_screen.width / 2 - 88 + 114}"
+          y: "${enchant_allowed_screen.height / 2 - 83 + 23}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.player.query:
+          name: "alice"
+          save_as: enchant_allowed
+      - assert:
+          expr: 'enchant_allowed.xp_level < 30'
+          message: "Enchanting unrestricted minecraft:iron_pickaxe must work"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: smithing_restriction_after_reload
+    steps:
+      - fs.write:
+          path: "config/itemrestrictions/restrictions/e2e/craft_netherite_pickaxe.json"
+          scope: server
+          content: |
+            {
+              "icon": {
+                "id": "minecraft:netherite_pickaxe"
+              },
+              "types": [
+                "craft"
+              ],
+              "conditions": [
+                {
+                  "type": "arc:item",
+                  "item": {
+                    "id": "minecraft:netherite_pickaxe"
+                  }
+                }
+              ]
+            }
+      - server.datapack.reload:
+          save_as: smithing_reload
+      - assert:
+          expr: 'smithing_reload.ok'
+          message: "Reloading datapacks must succeed"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.run_command:
+          command: 'kill @e[type=minecraft:item]'
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:smithing_table"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: smithing_blocked_screen
+          expr: 'smithing_blocked_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:netherite_upgrade_smithing_template'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:diamond_pickaxe'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.2 with minecraft:netherite_ingot'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_blocked_screen.width / 2 - 88 + 16}"
+          y: "${smithing_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_blocked_screen.width / 2 - 88 + 16}"
+          y: "${smithing_blocked_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_blocked_screen.width / 2 - 88 + 34}"
+          y: "${smithing_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_blocked_screen.width / 2 - 88 + 34}"
+          y: "${smithing_blocked_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_blocked_screen.width / 2 - 88 + 52}"
+          y: "${smithing_blocked_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_blocked_screen.width / 2 - 88 + 52}"
+          y: "${smithing_blocked_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_blocked_screen.width / 2 - 88 + 106}"
+          y: "${smithing_blocked_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor *'
+          save_as: smithing_blocked
+      - assert:
+          expr: 'smithing_blocked.result == 0'
+          message: "Smithing minecraft:netherite_pickaxe must be blocked by a restriction added with a reload"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:smithing_table"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: smithing_allowed_screen
+          expr: 'smithing_allowed_screen.open == true'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.0 with minecraft:netherite_upgrade_smithing_template'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.1 with minecraft:diamond_axe'
+      - server.run_command:
+          command: 'item replace entity alice hotbar.2 with minecraft:netherite_ingot'
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_allowed_screen.width / 2 - 88 + 16}"
+          y: "${smithing_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_allowed_screen.width / 2 - 88 + 16}"
+          y: "${smithing_allowed_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_allowed_screen.width / 2 - 88 + 34}"
+          y: "${smithing_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_allowed_screen.width / 2 - 88 + 34}"
+          y: "${smithing_allowed_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_allowed_screen.width / 2 - 88 + 52}"
+          y: "${smithing_allowed_screen.height / 2 - 83 + 150}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_allowed_screen.width / 2 - 88 + 52}"
+          y: "${smithing_allowed_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.mouse_button:
+          button: "left"
+          action: "click"
+          x: "${smithing_allowed_screen.width / 2 - 88 + 106}"
+          y: "${smithing_allowed_screen.height / 2 - 83 + 56}"
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: 'execute if items entity alice player.cursor minecraft:netherite_axe'
+          save_as: smithing_allowed
+      - assert:
+          expr: 'smithing_allowed.result == 1'
+          message: "Smithing unrestricted minecraft:netherite_axe must work"
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
       - server.world.set_block:
           pos: [0, 4, 2]
           block: "minecraft:air"
