@@ -60,9 +60,11 @@ Minecraft 26.2.
 ### Changed
 - Ported to Minecraft 26.2.
 
-## [20.1.3] - 2026-12-13
+## [20.1.4] - 2026-12-13
 
 Minecraft 26.1, 26.1.1, and 26.1.2.
+
+Version 20.1.3 has the same fix, but was only published to the DAQEM Maven repository.
 
 ### Fixed
 - Fixed restrictions without an `icon` not being loaded. The icon is optional again.
