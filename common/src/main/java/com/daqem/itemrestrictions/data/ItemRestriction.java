@@ -80,7 +80,7 @@ public class ItemRestriction {
 
             List<RestrictionType> restrictionTypes = new ArrayList<>();
             List<ICondition> conditions = new ArrayList<>();
-            ItemStackTemplate iconStackTemplate = getItemStackTemplate(jsonObject, "icon", null);
+            ItemStackTemplate iconStackTemplate = getOptionalItemStackTemplate(jsonObject, "icon");
 
             restrictionTypesArray.forEach(jsonElement -> {
                 String restrictionTypeString = jsonElement.getAsString();
