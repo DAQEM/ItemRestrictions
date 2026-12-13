@@ -32,7 +32,7 @@ public abstract class MixinScreen extends AbstractContainerEventHandler implemen
     }
 
     @Inject(at = @At("HEAD"), method = "extractRenderState")
-    private void itemrestrictions$extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
+    private void itemrestrictions$extractRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (itemrestrictions$restrictionType != null && itemrestrictions$restrictionType != RestrictionType.NONE) {
             renderCantCraftMessage(graphics, getFont(), width, height, 166, itemrestrictions$restrictionType);
         }
