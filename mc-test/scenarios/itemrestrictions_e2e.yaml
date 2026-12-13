@@ -1531,6 +1531,24 @@ cases:
                 }
               ]
             }
+      # The icon is optional. Alice also has to be able to join with this restriction, as it is synced to the client.
+      - fs.write:
+          path: "config/itemrestrictions/restrictions/e2e/block_birch_planks_without_icon.json"
+          scope: server
+          content: |
+            {
+              "types": [
+                "place_block"
+              ],
+              "conditions": [
+                {
+                  "type": "arc:item",
+                  "item": {
+                    "id": "minecraft:birch_planks"
+                  }
+                }
+              ]
+            }
       - client.alice.disconnect: {}
       - server.restart: {}
       - client.alice.connect: {}
@@ -1569,3 +1587,39 @@ cases:
       - assert:
           expr: 'spruce_blk.block == "minecraft:air"'
           message: "Config-loaded spruce_planks place_block restriction must block placement after restart"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:birch_planks"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - server.wait_ticks:
+          ticks: 5
+      - server.world.get_block:
+          pos: [0, 4, 2]
+          save_as: birch_planks_blk
+      - assert:
+          expr: 'birch_planks_blk.block == "minecraft:air"'
+          message: "A restriction without an icon must load and block placement of minecraft:birch_planks"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:acacia_planks"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - server.wait_ticks:
+          ticks: 5
+      - server.world.get_block:
+          pos: [0, 4, 2]
+          save_as: acacia_planks_blk
+      - assert:
+          expr: 'acacia_planks_blk.block == "minecraft:acacia_planks"'
+          message: "Placing unrestricted minecraft:acacia_planks must work"
