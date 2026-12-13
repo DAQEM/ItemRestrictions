@@ -31,4 +31,4 @@ include("testmod-common")
 include("testmod-fabric")
 include("testmod-neoforge")
 
-rootProject.name = "ItemRestrictions 26.2"
+rootProject.name = "ItemRestrictions 26.3"

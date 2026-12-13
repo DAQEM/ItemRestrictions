@@ -1,0 +1,553 @@
+name: itemrestrictions_e2e
+description: End-to-end verification of ItemRestrictions on Minecraft 26.3 across Fabric and NeoForge.
+
+topology:
+  server: true
+  clients:
+    - alice
+
+setup:
+  - server.audit_mixins: {}
+  - client.alice.audit_mixins: {}
+  - client.alice.connect: {}
+  - server.run_command:
+      command: "op alice"
+  - server.world.set_time:
+      time: 6000
+  - server.world.set_weather:
+      weather: "clear"
+  - server.world.fill:
+      from: [-8, 3, -8]
+      to: [8, 3, 8]
+      block: "minecraft:stone"
+  - server.world.clear_area:
+      from: [-4, 4, -4]
+      to: [4, 7, 4]
+  - server.player.set_gamemode:
+      name: "alice"
+      mode: "survival"
+  - server.player.teleport:
+      name: "alice"
+      pos: [0.5, 4.0, 0.5]
+      yaw: 0.0
+      pitch: 0.0
+  - server.wait_ticks:
+      ticks: 10
+
+cases:
+  - name: mods_loaded_and_config_generated
+    steps:
+      - server.hello:
+          save_as: srv_hello
+      - client.alice.hello:
+          save_as: cli_hello
+      - assert:
+          expr: 'contains(str(srv_hello.mods), "itemrestrictions") && contains(str(srv_hello.mods), "itemrestrictions_test")'
+          message: "Server must load itemrestrictions and itemrestrictions_test"
+      - assert:
+          expr: 'contains(str(cli_hello.mods), "itemrestrictions") && contains(str(cli_hello.mods), "itemrestrictions_test")'
+          message: "Client must load itemrestrictions and itemrestrictions_test"
+      - fs.assert_exists:
+          path: "config/itemrestrictions/item-restrictions-common.yaml"
+          scope: server
+          exists: true
+
+  - name: all_restriction_translations_resolved
+    steps:
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_craft", save_as: inv_craft }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_smelt", save_as: inv_smelt }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_brew", save_as: inv_brew }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_enchant", save_as: inv_enchant }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_repair", save_as: inv_repair }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_use_item", save_as: inv_use_item }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_break_block", save_as: inv_break_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_item_break_block", save_as: inv_item_break_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_place_block", save_as: inv_place_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_hurt_entity", save_as: inv_hurt_entity }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_interact_entity", save_as: inv_interact_entity }
+      - client.alice.i18n.get: { key: "itemrestrictions.inventory.cant_interact_block", save_as: inv_interact_block }
+      - assert:
+          expr: 'inv_craft.value != "itemrestrictions.inventory.cant_craft" && inv_smelt.value != "itemrestrictions.inventory.cant_smelt" && inv_brew.value != "itemrestrictions.inventory.cant_brew" && inv_enchant.value != "itemrestrictions.inventory.cant_enchant" && inv_repair.value != "itemrestrictions.inventory.cant_repair" && inv_use_item.value != "itemrestrictions.inventory.cant_use_item"'
+          message: "All inventory.cant_* (craft..use_item) translations must resolve"
+      - assert:
+          expr: 'inv_break_block.value != "itemrestrictions.inventory.cant_break_block" && inv_item_break_block.value != "itemrestrictions.inventory.cant_item_break_block" && inv_place_block.value != "itemrestrictions.inventory.cant_place_block" && inv_hurt_entity.value != "itemrestrictions.inventory.cant_hurt_entity" && inv_interact_entity.value != "itemrestrictions.inventory.cant_interact_entity" && inv_interact_block.value != "itemrestrictions.inventory.cant_interact_block"'
+          message: "All inventory.cant_* (break_block..interact_block) translations must resolve"
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_craft", save_as: gui_cant_craft }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_smelt", save_as: gui_cant_smelt }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_brew", save_as: gui_cant_brew }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_enchant", save_as: gui_cant_enchant }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_repair", save_as: gui_cant_repair }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_use_item", save_as: gui_cant_use_item }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_break_block", save_as: gui_cant_break_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_item_break_block", save_as: gui_cant_item_break_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_place_block", save_as: gui_cant_place_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_hurt_entity", save_as: gui_cant_hurt_entity }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_interact_entity", save_as: gui_cant_interact_entity }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.cant_interact_block", save_as: gui_cant_interact_block }
+      - assert:
+          expr: 'gui_cant_craft.value != "itemrestrictions.gui.cant_craft" && gui_cant_smelt.value != "itemrestrictions.gui.cant_smelt" && gui_cant_brew.value != "itemrestrictions.gui.cant_brew" && gui_cant_enchant.value != "itemrestrictions.gui.cant_enchant" && gui_cant_repair.value != "itemrestrictions.gui.cant_repair" && gui_cant_use_item.value != "itemrestrictions.gui.cant_use_item"'
+          message: "All gui.cant_* (craft..use_item) translations must resolve"
+      - assert:
+          expr: 'gui_cant_break_block.value != "itemrestrictions.gui.cant_break_block" && gui_cant_item_break_block.value != "itemrestrictions.gui.cant_item_break_block" && gui_cant_place_block.value != "itemrestrictions.gui.cant_place_block" && gui_cant_hurt_entity.value != "itemrestrictions.gui.cant_hurt_entity" && gui_cant_interact_entity.value != "itemrestrictions.gui.cant_interact_entity" && gui_cant_interact_block.value != "itemrestrictions.gui.cant_interact_block"'
+          message: "All gui.cant_* (break_block..interact_block) translations must resolve"
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_craft", save_as: gui_can_craft }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_smelt", save_as: gui_can_smelt }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_brew", save_as: gui_can_brew }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_enchant", save_as: gui_can_enchant }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_repair", save_as: gui_can_repair }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_use_item", save_as: gui_can_use_item }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_break_block", save_as: gui_can_break_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_item_break_block", save_as: gui_can_item_break_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_place_block", save_as: gui_can_place_block }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_hurt_entity", save_as: gui_can_hurt_entity }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_interact_entity", save_as: gui_can_interact_entity }
+      - client.alice.i18n.get: { key: "itemrestrictions.gui.can_interact_block", save_as: gui_can_interact_block }
+      - assert:
+          expr: 'gui_can_craft.value != "itemrestrictions.gui.can_craft" && gui_can_smelt.value != "itemrestrictions.gui.can_smelt" && gui_can_brew.value != "itemrestrictions.gui.can_brew" && gui_can_enchant.value != "itemrestrictions.gui.can_enchant" && gui_can_repair.value != "itemrestrictions.gui.can_repair" && gui_can_use_item.value != "itemrestrictions.gui.can_use_item"'
+          message: "All gui.can_* (craft..use_item) translations must resolve"
+      - assert:
+          expr: 'gui_can_break_block.value != "itemrestrictions.gui.can_break_block" && gui_can_item_break_block.value != "itemrestrictions.gui.can_item_break_block" && gui_can_place_block.value != "itemrestrictions.gui.can_place_block" && gui_can_hurt_entity.value != "itemrestrictions.gui.can_hurt_entity" && gui_can_interact_entity.value != "itemrestrictions.gui.can_interact_entity" && gui_can_interact_block.value != "itemrestrictions.gui.can_interact_block"'
+          message: "All gui.can_* (break_block..interact_block) translations must resolve"
+
+  - name: place_block_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.set_block:
+          pos: [0, 3, 2]
+          block: "minecraft:stone"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 39.0
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 39.0
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:stone"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - server.wait_ticks:
+          ticks: 5
+      - server.world.get_block:
+          pos: [0, 4, 2]
+          save_as: restricted_blk
+      - server.player.query:
+          name: "alice"
+          save_as: srv_player_restricted
+      - client.alice.player.query:
+          save_as: cli_player_restricted
+      - assert:
+          expr: 'restricted_blk.block == "minecraft:air"'
+          message: "Placing restricted minecraft:stone must be blocked"
+      - assert:
+          expr: 'contains(str(srv_player_restricted.inventory), "minecraft:stone")'
+          message: "Server inventory must still hold restricted minecraft:stone"
+      - assert:
+          expr: 'contains(str(cli_player_restricted.inventory), "minecraft:stone")'
+          message: "Client inventory must still hold restricted minecraft:stone"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:oak_planks"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block:
+              pos: [0, 4, 2]
+              save_as: placed_blk
+          expr: 'placed_blk.block == "minecraft:oak_planks"'
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: use_item_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 0.0
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 0.0
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:egg"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - server.wait_ticks:
+          ticks: 5
+      - server.player.query:
+          name: "alice"
+          save_as: srv_egg
+      - client.alice.player.query:
+          save_as: cli_egg
+      - assert:
+          expr: 'contains(str(srv_egg.inventory), "minecraft:egg")'
+          message: "Restricted minecraft:egg must not be consumed on server"
+      - assert:
+          expr: 'contains(str(cli_egg.inventory), "minecraft:egg")'
+          message: "Restricted minecraft:egg must not be consumed on client"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:snowball"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.player.query:
+              name: "alice"
+              save_as: srv_snowball
+          expr: 'len(srv_snowball.inventory) == 0'
+
+  - name: conditional_pickaxe_break_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:slime_block"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:copper_pickaxe"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.attack:
+          hold_ticks: 10
+      - server.wait_ticks:
+          ticks: 5
+      - server.world.get_block:
+          pos: [0, 4, 2]
+          save_as: blocked_slime
+      - assert:
+          expr: 'blocked_slime.block == "minecraft:slime_block"'
+          message: "Breaking block with copper_pickaxe without copper_helmet must be blocked"
+      - server.run_command:
+          command: "item replace entity alice armor.head with minecraft:copper_helmet"
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.attack:
+          hold_ticks: 10
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.world.get_block:
+              pos: [0, 4, 2]
+              save_as: broken_slime
+          expr: 'broken_slime.block == "minecraft:air"'
+      - server.run_command:
+          command: "kill @e[type=minecraft:item]"
+      - server.player.clear_inventory:
+          name: "alice"
+
+  - name: interact_block_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.run_command:
+          command: "kill @e[type=minecraft:item]"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:furnace"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.screen.inspect:
+          save_as: furnace_screen
+      - assert:
+          expr: '!furnace_screen.open'
+          message: "Interacting with restricted minecraft:furnace must be blocked"
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:crafting_table"
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: craft_screen
+          expr: 'craft_screen.open == true'
+      - client.alice.screen.close: {}
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: hurt_entity_restriction
+    steps:
+      - client.alice.screen.close: {}
+      - server.run_command:
+          command: "kill @e[type=minecraft:item]"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.run_command:
+          command: "kill @e[type=minecraft:pig]"
+      - server.world.spawn_entity:
+          entity: "minecraft:pig"
+          pos: [0.5, 4.0, 2.2]
+          nbt: "{NoAI:1b}"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 33.0
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 33.0
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:diamond_sword"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.attack:
+          hold_ticks: 2
+      - server.wait_ticks:
+          ticks: 5
+      - server.run_command:
+          command: "data get entity @e[type=minecraft:pig,limit=1,sort=nearest] Health"
+          save_as: pig_hp_blocked
+      - assert:
+          expr: 'pig_hp_blocked.result == 10'
+          message: "Hurting entity with restricted minecraft:diamond_sword must be blocked"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:iron_sword"
+          count: 1
+      - server.wait_ticks:
+          ticks: 15
+      - client.alice.input.attack:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command:
+              command: "data get entity @e[type=minecraft:pig,limit=1,sort=nearest] Health"
+              save_as: pig_hp_after
+          expr: 'pig_hp_after.result < 10'
+      - server.run_command:
+          command: "kill @e[type=minecraft:pig]"
+
+  - name: brewing_restriction_26_3
+    steps:
+      - client.alice.screen.close: {}
+      - server.run_command:
+          command: "kill @e[type=minecraft:item]"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:brewing_stand"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 29.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 29.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: client.alice
+          call:
+            client.alice.screen.inspect:
+              save_as: brew_screen
+          expr: 'brew_screen.open == true'
+      - server.run_command:
+          command: 'data merge block 0 4 2 {Fuel:20b,Items:[{Slot:0b,id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:awkward"}}},{Slot:3b,id:"minecraft:sugar",count:1}]}'
+      - server.wait_ticks:
+          ticks: 15
+      - server.run_command:
+          command: "data get block 0 4 2 BrewTime"
+          save_as: blocked_brew
+      - assert:
+          expr: 'blocked_brew.result == 0'
+          message: "Brewing restricted swiftness potion must keep BrewTime at 0"
+      - server.run_command:
+          command: 'data merge block 0 4 2 {Fuel:20b,Items:[{Slot:0b,id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:awkward"}}},{Slot:3b,id:"minecraft:glistering_melon_slice",count:1}]}'
+      - wait_until:
+          timeout_ticks: 40
+          interval_ticks: 2
+          actor: server
+          call:
+            server.run_command:
+              command: "data get block 0 4 2 BrewTime"
+              save_as: allowed_brew
+          expr: 'allowed_brew.result > 0'
+      - client.alice.screen.close: {}
+      - server.world.set_block:
+          pos: [0, 4, 2]
+          block: "minecraft:air"
+
+  - name: config_restriction_restart_and_sync
+    steps:
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.world.clear_area:
+          from: [-2, 4, 0]
+          to: [2, 6, 3]
+      - server.world.set_block:
+          pos: [0, 3, 2]
+          block: "minecraft:stone"
+      - fs.write:
+          path: "config/itemrestrictions/restrictions/e2e/block_spruce_planks.json"
+          scope: server
+          content: |
+            {
+              "icon": {
+                "id": "minecraft:spruce_planks"
+              },
+              "types": [
+                "place_block"
+              ],
+              "conditions": [
+                {
+                  "type": "arc:item",
+                  "item": {
+                    "id": "minecraft:spruce_planks"
+                  }
+                }
+              ]
+            }
+      - client.alice.disconnect: {}
+      - server.restart: {}
+      - client.alice.connect: {}
+      - server.run_command:
+          command: "op alice"
+      - server.player.clear_inventory:
+          name: "alice"
+      - server.player.set_gamemode:
+          name: "alice"
+          mode: "survival"
+      - server.player.teleport:
+          name: "alice"
+          pos: [0.5, 4.0, 0.5]
+          yaw: 0.0
+          pitch: 39.0
+      - server.wait_ticks:
+          ticks: 3
+      - client.alice.input.look:
+          yaw: 0.0
+          pitch: 39.0
+      - client.alice.wait_ticks:
+          ticks: 3
+      - server.player.give:
+          name: "alice"
+          item: "minecraft:spruce_planks"
+          count: 1
+      - server.wait_ticks:
+          ticks: 5
+      - client.alice.input.use_item:
+          hold_ticks: 2
+      - server.wait_ticks:
+          ticks: 5
+      - server.world.get_block:
+          pos: [0, 4, 2]
+          save_as: spruce_blk
+      - assert:
+          expr: 'spruce_blk.block == "minecraft:air"'
+          message: "Config-loaded spruce_planks place_block restriction must block placement after restart"

@@ -108,8 +108,14 @@ public class ItemRestriction {
             if (itemRestriction.iconTemplate != null) {
                 ItemStackTemplate.STREAM_CODEC.encode(buf, itemRestriction.iconTemplate);
             }
-            buf.writeCollection(itemRestriction.restrictionTypes, (byteBuf, restrictionType) -> byteBuf.writeUtf(restrictionType.name()));
-            buf.writeCollection(itemRestriction.conditions, (byteBuf, condition) -> IConditionSerializer.toNetwork(condition, (RegistryFriendlyByteBuf) byteBuf, itemRestriction.getIdentifier()));
+            buf.writeVarInt(itemRestriction.restrictionTypes.size());
+            for (RestrictionType restrictionType : itemRestriction.restrictionTypes) {
+                buf.writeUtf(restrictionType.name());
+            }
+            buf.writeVarInt(itemRestriction.conditions.size());
+            for (ICondition condition : itemRestriction.conditions) {
+                IConditionSerializer.toNetwork(condition, buf, itemRestriction.getIdentifier());
+            }
             buf.writeBoolean(itemRestriction.clientSide);
         }
 
@@ -120,17 +126,22 @@ public class ItemRestriction {
             if (hasIcon) {
                 icon = ItemStackTemplate.STREAM_CODEC.decode(buf);
             }
-            List<String> restrictionTypeStrings = buf.readList(FriendlyByteBuf::readUtf);
-            List<RestrictionType> restrictionTypes = new ArrayList<>();
-            restrictionTypeStrings.forEach(restrictionTypeString -> {
+            int restrictionTypeCount = buf.readVarInt();
+            List<RestrictionType> restrictionTypes = new ArrayList<>(restrictionTypeCount);
+            for (int i = 0; i < restrictionTypeCount; i++) {
+                String restrictionTypeString = buf.readUtf();
                 try {
                     RestrictionType restrictionType = RestrictionType.valueOf(restrictionTypeString.toUpperCase(Locale.ROOT));
                     restrictionTypes.add(restrictionType);
                 } catch (IllegalArgumentException e) {
                     ItemRestrictions.API.LOGGER.error("Could not deserialize restriction type {} because: {}", restrictionTypeString, e.getMessage());
                 }
-            });
-            List<ICondition> conditions = buf.readList(object -> IConditionSerializer.fromNetwork((RegistryFriendlyByteBuf) object));
+            }
+            int conditionCount = buf.readVarInt();
+            List<ICondition> conditions = new ArrayList<>(conditionCount);
+            for (int i = 0; i < conditionCount; i++) {
+                conditions.add(IConditionSerializer.fromNetwork(buf));
+            }
             boolean clientSide = buf.readBoolean();
             return new ItemRestriction(location, icon, restrictionTypes, conditions, clientSide);
         }

@@ -12,10 +12,14 @@ import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionP
 import com.daqem.knot.Knot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.crafting.BrewingInput;
+import net.minecraft.world.item.crafting.BrewingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.BrewingStandBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -24,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -32,6 +37,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.UUID;
 
 @Mixin(BrewingStandBlockEntity.class)
@@ -43,6 +49,9 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
     private NonNullList<ItemStack> items;
     @Shadow
     private boolean[] lastPotionCount;
+    @Shadow
+    @Final
+    private RecipeManager.CachedCheck<BrewingInput, BrewingRecipe> quickCheck;
 
     @Unique
     @Nullable
@@ -74,8 +83,8 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
                 itemrestrictions$setPlayerUUID(UUID.fromString(uuid)));
     }
 
-    @Inject(at = @At(value = "HEAD"), method = "serverTick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BrewingStandBlockEntity;)V", cancellable = true)
-    private static void doBrew(Level level, BlockPos pos, BlockState selfState, BrewingStandBlockEntity entity, CallbackInfo ci) {
+    @Inject(at = @At(value = "HEAD"), method = "serverTick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BrewingStandBlockEntity;)V", cancellable = true)
+    private static void doBrew(ServerLevel level, BlockPos pos, BlockState selfState, BrewingStandBlockEntity entity, CallbackInfo ci) {
         if (entity instanceof ItemRestrictionsBrewingStandBlockEntity block) {
             if (block.itemrestrictions$getPlayer() == null && block.itemrestrictions$getPlayerUUID() != null && level.getServer() != null) {
                 ServerPlayer player = level.getServer().getPlayerList().getPlayer(block.itemrestrictions$getPlayerUUID());
@@ -87,7 +96,9 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
                     ItemStack ingredient = entity.getItem(3);
                     for (int i = 0; i < 3; i++) {
                         ItemStack potion = entity.getItem(i);
-                        ItemStack mixedPotion = level.potionBrewing().mix(ingredient, potion);
+                        BrewingInput input = new BrewingInput(potion, ingredient);
+                        Optional<RecipeHolder<BrewingRecipe>> recipe = block.itemrestrictions$getQuickCheck().getRecipeFor(input, level);
+                        ItemStack mixedPotion = recipe.isPresent() ? recipe.get().value().assemble(input) : potion;
 
                         RestrictionResult result = new RestrictionResult();
 
@@ -198,5 +209,10 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
     @SuppressWarnings("DataFlowIssue")
     public BrewingStandBlockEntity itemrestrictions$getBrewingStandBlockEntity() {
         return (BrewingStandBlockEntity) (Object) this;
+    }
+
+    @Override
+    public RecipeManager.CachedCheck<BrewingInput, BrewingRecipe> itemrestrictions$getQuickCheck() {
+        return this.quickCheck;
     }
 }

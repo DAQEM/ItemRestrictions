@@ -1,0 +1,23 @@
+mod_id: itemrestrictions
+mc_version: "26.3"
+loaders:
+  - fabric
+  - neoforge
+
+launcher:
+  mode: gradle_dev
+  loader_extra_mods:
+    fabric:
+      - "net.fabricmc.fabric-api:fabric-api:0.169.0+26.3"
+      - "com.daqem.knot:knot-fabric:22.2.10"
+      - "com.daqem.uilib:uilib-fabric:22.1.1"
+      - "com.daqem.yamlconfig:yamlconfig-fabric:22.1.1"
+      - "com.daqem.arc:arc-fabric:22.2.0"
+    neoforge:
+      - "com.daqem.knot:knot-neoforge:22.2.10"
+      - "com.daqem.uilib:uilib-neoforge:22.1.1"
+      - "com.daqem.yamlconfig:yamlconfig-neoforge:22.1.1"
+      - "com.daqem.arc:arc-neoforge:22.2.0"
+
+error_policy:
+  fail_on_log_error: true
