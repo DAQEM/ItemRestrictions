@@ -9,7 +9,7 @@ Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.prope
 ## [23.1.0] - 2026-12-13
 
 ### Added
-- Added in-game tests (`mc-test`) for crafting, smelting, anvil, grindstone, enchanting, and smithing restrictions, for the restriction message shown on container screens, and for reloading restrictions with `/reload`.
+- Added in-game tests (`mc-test`) for crafting, smelting, anvil, grindstone, enchanting, and smithing restrictions, for restrictions without an icon, for the restriction message shown on container screens, and for reloading restrictions with `/reload`.
 
 ### Changed
 - Ported Item Restrictions and `testmod` from Minecraft 26.3 to Minecraft 26.4 across Fabric and NeoForge (Fabric API `0.169.4+26.4`, Fabric Loader `0.20.1`, NeoForge `26.4.0.31-beta`, NeoForm `26.4-1`, Fabric Loom `1.20.2`, Gradle `9.9.4`).
@@ -19,6 +19,14 @@ Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.prope
 
 ### Fixed
 - Fixed restrictions not being reloaded by `/reload` on NeoForge, through the Knot update.
+- Fixed restrictions without an `icon` not being loaded. The icon is optional again.
+
+## [22.1.1] - 2026-12-13
+
+Minecraft 26.3.
+
+### Fixed
+- Fixed restrictions without an `icon` not being loaded. The icon is optional again.
 
 ## [22.1.0] - 2026-12-13
 
@@ -35,12 +43,29 @@ Minecraft 26.3.
 ### Fixed
 - Fixed the translation keys of the messages for the entity and block interaction restrictions.
 
+## [21.1.1] - 2026-12-13
+
+Minecraft 26.2.
+
+### Changed
+- Updated Fabric Loom to `1.16.3` and Gradle to `9.6.1`, as Loom `1.15.5` can no longer resolve the Minecraft 26.2 libraries.
+
+### Fixed
+- Fixed restrictions without an `icon` not being loaded. The icon is optional again.
+
 ## [21.1.0] - 2026-07-30
 
 Minecraft 26.2.
 
 ### Changed
 - Ported to Minecraft 26.2.
+
+## [20.1.3] - 2026-12-13
+
+Minecraft 26.1, 26.1.1, and 26.1.2.
+
+### Fixed
+- Fixed restrictions without an `icon` not being loaded. The icon is optional again.
 
 ## [20.1.2] - 2026-06-15
 
