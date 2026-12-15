@@ -18,26 +18,23 @@ import com.mojang.brigadier.RedirectModifier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import org.jetbrains.annotations.Nullable;
 
 public class ItemRestriction {
 
-    private final Identifier location;
+    private final ResourceLocation location;
     @Nullable
-    private final ItemStackTemplate iconTemplate;
-    private ItemStack cachedIcon;
+    private final ItemStack icon;
     private final List<RestrictionType> restrictionTypes;
     private final List<ICondition> conditions;
     private final boolean clientSide;
 
-    public ItemRestriction(Identifier location, @Nullable ItemStackTemplate iconTemplate, List<RestrictionType> restrictionTypes, List<ICondition> conditions, boolean clientSide) {
+    public ItemRestriction(ResourceLocation location, @Nullable ItemStack icon, List<RestrictionType> restrictionTypes, List<ICondition> conditions, boolean clientSide) {
         this.location = location;
-        this.iconTemplate = iconTemplate;
-        this.cachedIcon = null;
+        this.icon = icon;
         this.restrictionTypes = restrictionTypes;
         this.conditions = conditions;
         this.clientSide = clientSide;
@@ -73,14 +70,14 @@ public class ItemRestriction {
         @Override
         public ItemRestriction deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
             JsonObject jsonObject = json.getAsJsonObject();
-            Identifier location = getIdentifier(jsonObject, "location");
+            ResourceLocation location = getIdentifier(jsonObject, "location");
             JsonArray restrictionTypesArray = GsonHelper.getAsJsonArray(jsonObject, "types");
             JsonArray conditionsArray = GsonHelper.getAsJsonArray(jsonObject, "conditions");
             boolean clientSide = GsonHelper.getAsBoolean(jsonObject, "client_side", true);
 
             List<RestrictionType> restrictionTypes = new ArrayList<>();
             List<ICondition> conditions = new ArrayList<>();
-            ItemStackTemplate iconStackTemplate = getOptionalItemStackTemplate(jsonObject, "icon");
+            ItemStack icon = getOptionalItemStack(jsonObject, "icon");
 
             restrictionTypesArray.forEach(jsonElement -> {
                 String restrictionTypeString = jsonElement.getAsString();
@@ -93,20 +90,20 @@ public class ItemRestriction {
             });
 
             conditionsArray.forEach(jsonElement -> {
-                Identifier conditionTypeLocation = Identifier.parse(GsonHelper.getAsString(jsonElement.getAsJsonObject(), "type"));
+                ResourceLocation conditionTypeLocation = ResourceLocation.parse(GsonHelper.getAsString(jsonElement.getAsJsonObject(), "type"));
                 ArcRegistry.CONDITION.getOptional(conditionTypeLocation).ifPresent(conditionType -> {
-                    conditions.add(conditionType.getSerializer().fromJson(Identifier.parse(""), jsonElement.getAsJsonObject()));
+                    conditions.add(conditionType.getSerializer().fromJson(ResourceLocation.parse(""), jsonElement.getAsJsonObject()));
                 });
             });
 
-            return new ItemRestriction(location, iconStackTemplate, restrictionTypes, conditions, clientSide);
+            return new ItemRestriction(location, icon, restrictionTypes, conditions, clientSide);
         }
 
         public static void toNetwork(RegistryFriendlyByteBuf buf, ItemRestriction itemRestriction) {
-            buf.writeIdentifier(itemRestriction.location);
-            buf.writeBoolean(itemRestriction.iconTemplate != null);
-            if (itemRestriction.iconTemplate != null) {
-                ItemStackTemplate.STREAM_CODEC.encode(buf, itemRestriction.iconTemplate);
+            buf.writeResourceLocation(itemRestriction.location);
+            buf.writeBoolean(itemRestriction.icon != null);
+            if (itemRestriction.icon != null) {
+                ItemStack.STREAM_CODEC.encode(buf, itemRestriction.icon);
             }
             buf.writeVarInt(itemRestriction.restrictionTypes.size());
             for (RestrictionType restrictionType : itemRestriction.restrictionTypes) {
@@ -120,11 +117,11 @@ public class ItemRestriction {
         }
 
         public static ItemRestriction fromNetwork(RegistryFriendlyByteBuf buf) {
-            Identifier location = buf.readIdentifier();
+            ResourceLocation location = buf.readResourceLocation();
             boolean hasIcon = buf.readBoolean();
-            ItemStackTemplate icon = null;
+            ItemStack icon = null;
             if (hasIcon) {
-                icon = ItemStackTemplate.STREAM_CODEC.decode(buf);
+                icon = ItemStack.STREAM_CODEC.decode(buf);
             }
             int restrictionTypeCount = buf.readVarInt();
             List<RestrictionType> restrictionTypes = new ArrayList<>(restrictionTypeCount);
@@ -148,25 +145,13 @@ public class ItemRestriction {
     }
 
     @SuppressWarnings("unused")
-    public Identifier getIdentifier() {
+    public ResourceLocation getIdentifier() {
         return location;
     }
 
     @SuppressWarnings("unused")
     public ItemStack getIcon() {
-        if (iconTemplate == null) {
-            return ItemStack.EMPTY;
-        }
-        if (cachedIcon != null) {
-            return cachedIcon;
-        }
-        this.cachedIcon = iconTemplate.create();
-        return cachedIcon;
-    }
-
-    @SuppressWarnings("unused")
-    public @Nullable ItemStackTemplate getIconTemplate() {
-        return iconTemplate;
+        return icon != null ? icon : ItemStack.EMPTY;
     }
 
     @SuppressWarnings("unused")

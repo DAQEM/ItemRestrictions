@@ -5,7 +5,7 @@ import com.daqem.itemrestrictions.config.ItemRestrictionsConfig;
 import com.daqem.knot.api.platform.Platform;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.*;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -29,7 +29,7 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
             .registerTypeHierarchyAdapter(ItemRestriction.class, new ItemRestriction.Serializer())
             .create();
 
-    private ImmutableMap<Identifier, ItemRestriction> itemRestrictions = ImmutableMap.of();
+    private ImmutableMap<ResourceLocation, ItemRestriction> itemRestrictions = ImmutableMap.of();
 
     private static ItemRestrictionManager instance;
 
@@ -39,19 +39,19 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
 
     @Override
     protected @NotNull List<ItemRestriction> prepare(ResourceManager resourceManager, @NotNull ProfilerFiller profilerFiller) {
-        Map<Identifier, Resource> resourceMap = resourceManager.listResources("itemrestrictions/restrictions", (resourceLocation) ->
+        Map<ResourceLocation, Resource> resourceMap = resourceManager.listResources("itemrestrictions/restrictions", (resourceLocation) ->
                         resourceLocation.getPath().endsWith(".json")).entrySet().stream()
                 .collect(Collectors.toMap(entry ->
-                                Identifier.fromNamespaceAndPath(
+                                ResourceLocation.fromNamespaceAndPath(
                                         entry.getKey().getNamespace(),
                                         entry.getKey().getPath()
                                                 .substring(0, entry.getKey().getPath().length() - ".json".length())
                                                 .substring("itemrestrictions/restrictions/".length())),
                         Map.Entry::getValue));
 
-        Map<Identifier, JsonObject> map = new HashMap<>();
-        for (Map.Entry<Identifier, Resource> entry : resourceMap.entrySet()) {
-            Identifier location = entry.getKey();
+        Map<ResourceLocation, JsonObject> map = new HashMap<>();
+        for (Map.Entry<ResourceLocation, Resource> entry : resourceMap.entrySet()) {
+            ResourceLocation location = entry.getKey();
             try {
                 JsonObject jsonElement = GsonHelper.parse(entry.getValue().openAsReader());
                 map.put(location, jsonElement);
@@ -84,7 +84,7 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
                                     namespace = ItemRestrictions.MOD_ID;
                                     resourcePath = relativePath;
                                 }
-                                Identifier location = Identifier.fromNamespaceAndPath(namespace, resourcePath);
+                                ResourceLocation location = ResourceLocation.fromNamespaceAndPath(namespace, resourcePath);
                                 map.put(location, jsonElement);
                             } catch (Exception e) {
                                 ItemRestrictions.API.LOGGER.error("Parsing error loading restriction from config {}", path, e);
@@ -98,8 +98,8 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
         List<String> excludedRestrictions = ItemRestrictionsConfig.excludedRestrictions.get();
 
 
-        for (Map.Entry<Identifier, JsonObject> entry : map.entrySet()) {
-            Identifier location = entry.getKey();
+        for (Map.Entry<ResourceLocation, JsonObject> entry : map.entrySet()) {
+            ResourceLocation location = entry.getKey();
             if (excludedRestrictions.contains(location.toString())) {
                 continue;
             }
@@ -135,7 +135,7 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
         return itemRestrictions.values().asList();
     }
 
-    public ItemRestriction getItemRestriction(Identifier location) {
+    public ItemRestriction getItemRestriction(ResourceLocation location) {
         return itemRestrictions.get(location);
     }
 

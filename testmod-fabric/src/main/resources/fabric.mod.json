@@ -13,5 +13,11 @@
     "main": [
       "com.daqem.itemrestrictions.test.TestMod::init"
     ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}",
+    "itemrestrictions": "*"
   }
 }

@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.properties` and the changelog kept at the time.
 
+## [9.1.0-PR1] - 2026-12-15
+
+Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
+
+### Added
+- Added a `publish-snapshot.yml` workflow, which publishes `-PR` versions from the `1.21.1-snapshot` branch to the DAQEM snapshot Maven.
+
+### Changed
+- Backported Item Restrictions `23.1.0` and `testmod` from Minecraft 26.4 to Minecraft 1.21.1 across Fabric and NeoForge (Java 21, Fabric API `0.116.19+1.21.1`, Fabric Loader `0.20.1`, NeoForge `21.1.268`, Parchment `2024.11.17`, Fabric Loom Remap `1.17.21`, Gradle `9.9.4`). All restriction types of 26.4 are kept, and restrictions without an `icon` still load.
+- Updated upstream DAQEM library dependencies to Knot `9.2.0-PR1`, UILib `9.1.0-PR2`, YAMLConfig `9.1.0-PR2`, and Arc `9.2.0-PR2`.
+- Brewing restrictions use the potion brewing of the level, as Minecraft 1.21.1 has no brewing recipes.
+- The restriction message is drawn from `Screen#renderWithTooltip`, as NeoForge 21.1 does not call `Screen#render` for container screens.
+- **Breaking for addons:** `Identifier` is `ResourceLocation` on Minecraft 1.21.1. Item Restrictions' own method names, such as `getIdentifier`, are unchanged.
+- **Breaking for addons:** Minecraft 1.21.1 has no `ItemStackTemplate`, so the `ItemRestriction` constructor takes a nullable `ItemStack` as icon.
+- **Breaking for addons:** `ItemRestrictionsScreen#renderCantCraftMessage` takes a `GuiGraphics`.
+
+### Removed
+- Removed `ItemRestriction#getIconTemplate`. Use `getIcon`, which returns an empty stack when the restriction has no icon.
+- Removed `ItemRestrictionsBrewingStandBlockEntity#itemrestrictions$getQuickCheck`, as Minecraft 1.21.1 has no brewing recipes.
+
 ## [23.1.0] - 2026-12-13
 
 ### Added
