@@ -91,9 +91,10 @@ public class ItemRestriction {
 
             conditionsArray.forEach(jsonElement -> {
                 ResourceLocation conditionTypeLocation = ResourceLocation.parse(GsonHelper.getAsString(jsonElement.getAsJsonObject(), "type"));
-                ArcRegistry.CONDITION.getOptional(conditionTypeLocation).ifPresent(conditionType -> {
-                    conditions.add(conditionType.getSerializer().fromJson(ResourceLocation.parse(""), jsonElement.getAsJsonObject()));
-                });
+                // Leaving the condition out would make the restriction apply to more than it should
+                conditions.add(ArcRegistry.CONDITION.getOptional(conditionTypeLocation)
+                        .orElseThrow(() -> new JsonParseException("Unknown condition type '" + conditionTypeLocation + "'"))
+                        .getSerializer().fromJson(ResourceLocation.parse(""), jsonElement.getAsJsonObject()));
             });
 
             return new ItemRestriction(location, icon, restrictionTypes, conditions, clientSide);

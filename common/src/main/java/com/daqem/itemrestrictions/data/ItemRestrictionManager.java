@@ -109,7 +109,8 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
                 ItemRestriction itemRestriction = GSON.fromJson(entry.getValue(), ItemRestriction.class);
                 itemRestrictions.add(itemRestriction);
             }
-            catch (JsonParseException | IllegalArgumentException runtimeException) {
+            // A serializer can throw any runtime exception on malformed JSON, which must not abort the whole reload
+            catch (RuntimeException runtimeException) {
                 ItemRestrictions.API.LOGGER.error("Parsing error loading item restriction {}", location, runtimeException);
             }
         }

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.properties` and the changelog kept at the time.
 
+## [9.1.0-PR2] - 2026-12-15
+
+Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
+
+### Changed
+- Updated upstream DAQEM library dependencies to Knot `9.2.0-PR2`, YAMLConfig `9.1.0-PR3`, and Arc `9.2.0-PR3`.
+- **Breaking for addons:** `RestrictionResult#merge` returns a new result instead of changing the result it is called on. Use its return value.
+
+### Fixed
+- Fixed restrictions taking over the types of other restrictions that matched at the same time, until the next reload.
+- Fixed furnaces and brewing stands forgetting the player that last used them, when nothing else changed before the chunk was saved. Their smelting and brewing restrictions stopped working until a player opened them again.
+- Fixed restrictions with an unknown condition type loading without that condition, which made them apply to more than they should. Such a restriction is now skipped with an error in the log.
+- Fixed one restriction with a malformed condition stopping all data packs from reloading. Only that restriction is skipped now.
+
 ## [9.1.0-PR1] - 2026-12-15
 
 Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
