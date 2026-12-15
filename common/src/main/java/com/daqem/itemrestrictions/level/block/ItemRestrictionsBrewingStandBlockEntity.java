@@ -1,9 +1,6 @@
 package com.daqem.itemrestrictions.level.block;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.crafting.BrewingInput;
-import net.minecraft.world.item.crafting.BrewingRecipe;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
 
 import java.util.UUID;
@@ -27,6 +24,4 @@ public interface ItemRestrictionsBrewingStandBlockEntity {
     void itemrestrictions$setLastPotionCount(boolean[] bls);
 
     BrewingStandBlockEntity itemrestrictions$getBrewingStandBlockEntity();
-
-    RecipeManager.CachedCheck<BrewingInput, BrewingRecipe> itemrestrictions$getQuickCheck();
 }

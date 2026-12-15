@@ -30,7 +30,7 @@ public abstract class MixinGrindStoneMenu extends AbstractContainerMenu {
 
     @Shadow
     @Final
-    private Container repairSlots;
+    Container repairSlots;
     @Shadow
     @Final
     private Container resultSlots;

@@ -11,3 +11,24 @@ description = '''
 A test mod for Item Restrictions.
 '''
 license = "Apache-2.0"
+
+[[dependencies.itemrestrictions_test]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.itemrestrictions_test]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version}]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.itemrestrictions_test]]
+modId = "itemrestrictions"
+type = "required"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
