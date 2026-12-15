@@ -25,18 +25,20 @@ public abstract class MixinBaseContainerBlockEntity extends BlockEntity {
             if (this instanceof ItemRestrictionsBrewingStandBlockEntity brewingStand) {
                 if (brewingStand.itemrestrictions$getPlayer() != serverPlayer) {
                     brewingStand.itemrestrictions$setPlayer(serverPlayer);
-                    brewingStand.itemrestrictions$setPlayerUUID(serverPlayer.getUUID());
-                    if (brewingStand instanceof BrewingStandBlockEntity brewingStandBlockEntity) {
-                        brewingStandBlockEntity.saveWithFullMetadata(serverPlayer.level().registryAccess());
+                    // The UUID is what gets saved, it stays the same when the player logs in again
+                    if (!serverPlayer.getUUID().equals(brewingStand.itemrestrictions$getPlayerUUID())) {
+                        brewingStand.itemrestrictions$setPlayerUUID(serverPlayer.getUUID());
+                        setChanged();
                     }
                 }
             }
             if (this instanceof ItemRestrictionsFurnaceBlockEntity furnace) {
                 if (furnace.itemrestrictions$getPlayer() != serverPlayer) {
                     furnace.itemrestrictions$setPlayer(serverPlayer);
-                    furnace.itemrestrictions$setPlayerUUID(serverPlayer.getUUID());
-                    if (furnace instanceof AbstractFurnaceBlockEntity furnaceBlockEntity) {
-                        furnaceBlockEntity.saveWithFullMetadata(serverPlayer.level().registryAccess());
+                    // The UUID is what gets saved, it stays the same when the player logs in again
+                    if (!serverPlayer.getUUID().equals(furnace.itemrestrictions$getPlayerUUID())) {
+                        furnace.itemrestrictions$setPlayerUUID(serverPlayer.getUUID());
+                        setChanged();
                     }
                 }
             }

@@ -1,7 +1,6 @@
 package com.daqem.itemrestrictions.mixin;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.spongepowered.asm.mixin.Mixin;
 
@@ -19,7 +18,7 @@ public abstract class MixinPlayer implements ItemRestrictionsPlayer {
     @Override
     public RestrictionResult itemrestrictions$isRestricted(ActionData actionData) {
         List<ItemRestriction> itemRestrictions = ItemRestrictionManager.getInstance().getItemRestrictions();
-        Optional<RestrictionResult> optionalRestrictionResult = itemRestrictions.stream()
+        return itemRestrictions.stream()
                 .filter(itemRestriction -> {
                     if (((Player) (Object) this).level().isClientSide()) {
                         return itemRestriction.isClientSide();
@@ -27,10 +26,8 @@ public abstract class MixinPlayer implements ItemRestrictionsPlayer {
                     return true;
                 })
                 .map(itemRestriction -> itemRestriction.isRestricted(actionData))
-                .reduce((restrictionResult1, restrictionResult2) -> {
-                    restrictionResult2.merge(restrictionResult1);
-                    return restrictionResult2;
-                });
-        return optionalRestrictionResult.orElse(new RestrictionResult());
+                .filter(RestrictionResult::isRestricted)
+                .reduce(RestrictionResult::merge)
+                .orElseGet(RestrictionResult::new);
     }
 }
