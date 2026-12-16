@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "Apache-2.0"
+
+[[mods]]
+modId = "itemrestrictions_test"
+version = "1.0.0"
+displayName = "Item Restrictions Test Mod"
+authors = "DAQEM"
+description = '''
+A test mod for Item Restrictions.
+'''
+
+[[dependencies.itemrestrictions_test]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.itemrestrictions_test]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${minecraft_version}]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.itemrestrictions_test]]
+modId = "itemrestrictions"
+mandatory = true
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

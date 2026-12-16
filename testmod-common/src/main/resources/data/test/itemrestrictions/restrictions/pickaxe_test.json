@@ -13,7 +13,7 @@
   "conditions": [
     {
       "type": "arc:item",
-      "check_components": false,
+      "check_components": "none",
       "item": {
         "id": "minecraft:iron_pickaxe"
       }
@@ -21,6 +21,7 @@
     {
       "type": "arc:item_equipped",
       "inverted": true,
+      "check_components": "none",
       "item": {
         "id": "minecraft:iron_helmet"
       }

@@ -5,13 +5,13 @@ import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.player.ArcPlayer;
 import com.daqem.itemrestrictions.data.RestrictionResult;
 import com.daqem.itemrestrictions.data.RestrictionType;
+import com.daqem.itemrestrictions.level.block.BrewingMixer;
 import com.daqem.itemrestrictions.level.block.ItemRestrictionsBrewingStandBlockEntity;
 import com.daqem.itemrestrictions.level.menu.ItemRestrictionsBrewingStandMenu;
 import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
 import com.daqem.knot.Knot;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -57,7 +57,7 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
     }
 
     @Inject(at = @At("TAIL"), method = "saveAdditional")
-    private void saveAdditional(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
+    private void saveAdditional(CompoundTag tag, CallbackInfo ci) {
         ServerPlayer serverPlayer = itemrestrictions$getPlayer();
         if (serverPlayer != null) {
             tag.putString("ItemRestrictionsServerPlayer", serverPlayer.getUUID().toString());
@@ -69,8 +69,8 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
         }
     }
 
-    @Inject(at = @At("TAIL"), method = "loadAdditional")
-    private void load(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
+    @Inject(at = @At("TAIL"), method = "load")
+    private void load(CompoundTag tag, CallbackInfo ci) {
         if (tag.contains("ItemRestrictionsServerPlayer", Tag.TAG_STRING)) {
             itemrestrictions$setPlayerUUID(UUID.fromString(tag.getString("ItemRestrictionsServerPlayer")));
         }
@@ -89,7 +89,7 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
                     ItemStack ingredient = entity.getItem(3);
                     for (int i = 0; i < 3; i++) {
                         ItemStack potion = entity.getItem(i);
-                        ItemStack mixedPotion = level.potionBrewing().mix(ingredient, potion);
+                        ItemStack mixedPotion = BrewingMixer.mix(ingredient, potion);
 
                         RestrictionResult result = new RestrictionResult();
 
