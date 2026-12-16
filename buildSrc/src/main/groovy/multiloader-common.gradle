@@ -85,18 +85,22 @@ processResources {
             "java_version"         : project.java_version,
             "fabric_version"       : project.fabric_version,
             "fabric_loader_version": project.fabric_loader_version,
-            "neoforge_version"     : project.neoforge_version,
+            "forge_version"        : project.forge_version,
             "knot_version"         : project.knot_version,
             "uilib_version"        : project.uilib_version,
             "yamlconfig_version"   : project.yamlconfig_version,
-            "arc_version"          : project.arc_version
+            "arc_version"          : project.arc_version,
+            // Forge sorts -PR versions after the release, so a range has to start at the release to accept both
+            "knot_release_version"      : project.knot_version.replaceFirst('-PR.*', ''),
+            "yamlconfig_release_version": project.yamlconfig_version.replaceFirst('-PR.*', ''),
+            "arc_release_version"       : project.arc_version.replaceFirst('-PR.*', '')
     ]
 
     var jsonExpandProps = expandProps.collectEntries {
         key, value -> [(key): value instanceof String ? value.replace("\n", "\\\\n") : value]
     }
 
-    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+    filesMatching('META-INF/mods.toml') {
         expand expandProps
     }
 

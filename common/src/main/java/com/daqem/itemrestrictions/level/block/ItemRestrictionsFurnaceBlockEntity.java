@@ -23,11 +23,11 @@ public interface ItemRestrictionsFurnaceBlockEntity {
 
     boolean itemrestrictions$isLit();
 
-    RecipeManager.CachedCheck<SingleRecipeInput, ? extends AbstractCookingRecipe> itemrestrictions$getQuickCheck();
+    RecipeManager.CachedCheck<Container, ? extends AbstractCookingRecipe> itemrestrictions$getQuickCheck();
 
     AbstractFurnaceBlockEntity itemrestrictions$getAbstractFurnaceBlockEntity();
 
-    RecipeHolder<?> itemrestrictions$getRecipe();
+    Recipe<?> itemrestrictions$getRecipe();
 
     boolean itemrestrictions$isRestricted();
 

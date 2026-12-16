@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.properties` and the changelog kept at the time.
 
+## [2.0.0-PR1] - 2026-12-16
+
+Minecraft 1.20.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
+
+### Added
+- Added unit tests for merging restriction results, for skipping invalid restrictions one by one, for the restrictions in the config folder, and for syncing restrictions to the client.
+
+### Changed
+- Backported Item Restrictions `9.1.0-PR2` and `testmod` from Minecraft 1.21.1 to Minecraft 1.20.1 across Fabric and Forge (Java 17, Fabric API `0.92.13+1.20.1`, Fabric Loader `0.20.1`, Forge `47.4.29`, Parchment `2023.09.03`, Fabric Loom `1.10.5`, ModDevGradle `2.0.150`, Gradle `8.14.9`). All restriction types of 9.1.0-PR2 are kept.
+- Forge replaces NeoForge: `itemrestrictions-forge` takes the place of `itemrestrictions-neoforge`, and the `com.daqem.itemrestrictions.neoforge` package is now `com.daqem.itemrestrictions.forge`.
+- Updated upstream DAQEM library dependencies to Knot `2.0.0-PR2`, UILib `2.0.0-PR1`, YAMLConfig `2.0.0-PR1`, and Arc `2.0.0-PR1`.
+- **Datapacks:** Minecraft 1.20.1 has no item components, so the items in `icon` and in conditions have a `tag` instead of `components`, such as `"tag": {"Potion": "minecraft:swiftness"}`. Restrictions stay in `data/<namespace>/itemrestrictions/restrictions`.
+- Brewing restrictions also apply to the brewing recipes that other mods add through Forge's own registry.
+- **Breaking for addons:** `ItemRestriction.Serializer` uses `FriendlyByteBuf` instead of `RegistryFriendlyByteBuf`, and the `StreamCodec` of Knot.
+- **Breaking for addons:** `ItemRestrictionsFurnaceBlockEntity#itemrestrictions$getRecipe` returns a `Recipe` instead of a `RecipeHolder`, and its recipe check takes a `Container`.
+
 ## [9.1.0-PR2] - 2026-12-15
 
 Minecraft 1.21.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.

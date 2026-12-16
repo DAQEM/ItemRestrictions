@@ -2,7 +2,8 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.daqem.itemrestrictions.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "${mod_id}.refmap.json",
   "client": [
     "client.ClientLanguageMixin",
     "client.MixinScreen"
@@ -11,8 +12,8 @@
     "MixinPlayer",
     "MixinPlayerList",
     "block.MixinAbstractFurnaceBlockEntity",
-    "block.MixinBaseContainerBlockEntity",
     "block.MixinBrewingStandBlockEntity",
+    "block.MixinPlayerTrackingBlockEntity",
     "menu.MixinAbstractFurnaceMenu",
     "menu.MixinAnvilMenu",
     "menu.MixinBrewingStandMenu",

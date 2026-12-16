@@ -31,7 +31,7 @@ public abstract class MixinScreen extends AbstractContainerEventHandler implemen
         this.itemrestrictions$restrictionType = restrictionType;
     }
 
-    // Not injected into render: on NeoForge, AbstractContainerScreen copies that method instead of calling it.
+    // Not injected into render: screens call that of their parent first, and would draw over the message.
     @Inject(
             at = @At(
                     value = "INVOKE",

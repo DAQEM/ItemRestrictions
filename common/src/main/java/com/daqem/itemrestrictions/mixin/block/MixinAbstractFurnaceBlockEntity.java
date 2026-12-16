@@ -11,16 +11,18 @@ import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
 import com.daqem.knot.Knot;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.inventory.RecipeCraftingHolder;
+import net.minecraft.world.inventory.RecipeHolder;
 import net.minecraft.world.inventory.StackedContentsCompatible;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
@@ -40,7 +42,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Mixin(AbstractFurnaceBlockEntity.class)
-public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, RecipeCraftingHolder, StackedContentsCompatible, ItemRestrictionsFurnaceBlockEntity {
+public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, RecipeHolder, StackedContentsCompatible, ItemRestrictionsFurnaceBlockEntity {
 
     @Unique
     @Nullable
@@ -54,9 +56,6 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
     private boolean itemrestrictions$isRestricted = false;
 
     @Shadow
-    protected NonNullList<ItemStack> items;
-
-    @Shadow
     int litTime;
 
     protected MixinAbstractFurnaceBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
@@ -64,7 +63,7 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
     }
 
     @Unique
-    private RecipeManager.CachedCheck<@NotNull SingleRecipeInput, ? extends AbstractCookingRecipe> itemrestrictions$quickCheck;
+    private RecipeManager.CachedCheck<@NotNull Container, ? extends AbstractCookingRecipe> itemrestrictions$quickCheck;
 
     @Inject(at = @At("TAIL"), method = "<init>")
     private void init(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState, RecipeType<? extends AbstractCookingRecipe> recipeType, CallbackInfo ci) {
@@ -72,7 +71,7 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
     }
 
     @Inject(at = @At("TAIL"), method = "saveAdditional")
-    private void saveAdditional(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
+    private void saveAdditional(CompoundTag tag, CallbackInfo ci) {
         ServerPlayer serverPlayer = itemrestrictions$getPlayer();
         if (serverPlayer != null) {
             tag.putString("ItemRestrictionsServerPlayer", serverPlayer.getUUID().toString());
@@ -84,8 +83,8 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
         }
     }
 
-    @Inject(at = @At("TAIL"), method = "loadAdditional")
-    private void load(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
+    @Inject(at = @At("TAIL"), method = "load")
+    private void load(CompoundTag tag, CallbackInfo ci) {
         if (tag.contains("ItemRestrictionsServerPlayer", Tag.TAG_STRING)) {
             itemrestrictions$setPlayerUUID(UUID.fromString(tag.getString("ItemRestrictionsServerPlayer")));
         }
@@ -102,9 +101,8 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
             if (block.itemrestrictions$getPlayer() != null && !abstractFurnaceBlockEntity.getItem(0).isEmpty()) {
                 if (!abstractFurnaceBlockEntity.getItem(1).isEmpty()) {
 
-                    RecipeHolder<?> recipeHolder = block.itemrestrictions$getRecipe();
-                    if (recipeHolder != null) {
-                        Recipe<?> recipe = recipeHolder.value();
+                    Recipe<?> recipe = block.itemrestrictions$getRecipe();
+                    if (recipe != null) {
                         RestrictionResult result = new RestrictionResult();
 
                         if (block.itemrestrictions$getPlayer() instanceof ItemRestrictionsPlayer player) {
@@ -198,7 +196,7 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
 
     @Override
     @Nullable
-    public RecipeManager.CachedCheck<@NotNull SingleRecipeInput, ? extends AbstractCookingRecipe> itemrestrictions$getQuickCheck() {
+    public RecipeManager.CachedCheck<@NotNull Container, ? extends AbstractCookingRecipe> itemrestrictions$getQuickCheck() {
         return itemrestrictions$quickCheck;
     }
 
@@ -210,12 +208,12 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
 
     @Override
     @Nullable
-    public RecipeHolder<?> itemrestrictions$getRecipe() {
+    public Recipe<?> itemrestrictions$getRecipe() {
         if (getLevel() == null || getLevel().isClientSide()) return null;
         if (getItem(0).isEmpty()) return null;
         if (getItem(1).isEmpty()) return null;
         if (itemrestrictions$getQuickCheck() == null) return null;
-        return Objects.requireNonNull(itemrestrictions$getQuickCheck()).getRecipeFor(new SingleRecipeInput(this.items.getFirst()), getLevel()).orElse(null);
+        return Objects.requireNonNull(itemrestrictions$getQuickCheck()).getRecipeFor(this, getLevel()).orElse(null);
     }
 
     @Override

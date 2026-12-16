@@ -42,7 +42,7 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
         Map<ResourceLocation, Resource> resourceMap = resourceManager.listResources("itemrestrictions/restrictions", (resourceLocation) ->
                         resourceLocation.getPath().endsWith(".json")).entrySet().stream()
                 .collect(Collectors.toMap(entry ->
-                                ResourceLocation.fromNamespaceAndPath(
+                                new ResourceLocation(
                                         entry.getKey().getNamespace(),
                                         entry.getKey().getPath()
                                                 .substring(0, entry.getKey().getPath().length() - ".json".length())
@@ -84,7 +84,7 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
                                     namespace = ItemRestrictions.MOD_ID;
                                     resourcePath = relativePath;
                                 }
-                                ResourceLocation location = ResourceLocation.fromNamespaceAndPath(namespace, resourcePath);
+                                ResourceLocation location = new ResourceLocation(namespace, resourcePath);
                                 map.put(location, jsonElement);
                             } catch (Exception e) {
                                 ItemRestrictions.API.LOGGER.error("Parsing error loading restriction from config {}", path, e);
