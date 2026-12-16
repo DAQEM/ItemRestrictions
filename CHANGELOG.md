@@ -10,6 +10,8 @@ Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.prope
 
 Minecraft 1.20.1. Snapshot build, published to `https://maven.daqem.com/snapshots` only.
 
+A restriction can declare a top-level `"required_mod": "jobsplus"` field. The loader skips the entire restriction when that mod is absent, before it parses any conditions.
+
 ### Added
 - Added unit tests for merging restriction results, for skipping invalid restrictions one by one, for the restrictions in the config folder, and for syncing restrictions to the client.
 

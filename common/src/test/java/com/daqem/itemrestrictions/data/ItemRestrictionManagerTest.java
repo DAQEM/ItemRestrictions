@@ -91,6 +91,15 @@ class ItemRestrictionManagerTest {
     }
 
     @Test
+    void skipsRestrictionsOnlyWhenTheirRequiredModIsAbsent() throws IOException {
+        write("always", VALID);
+        write("installed", VALID.replace("{\"types\"", "{\"required_mod\": \"itemrestrictions\", \"types\""));
+        write("absent", VALID.replace("{\"types\"", "{\"required_mod\": \"jobsplus\", \"types\""));
+
+        assertEquals(Set.of("test:always", "test:installed"), load());
+    }
+
+    @Test
     void readsTheConfigFolderAndExcludesRestrictions() throws IOException {
         write("valid", VALID);
         write("excluded", VALID);
