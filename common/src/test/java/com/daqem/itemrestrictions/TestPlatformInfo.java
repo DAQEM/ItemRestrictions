@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Only provides folders, which are in the working directory of the test task.
+ * Models a server with Item Restrictions installed and no optional integrations.
  */
 public class TestPlatformInfo implements PlatformInfo {
 
@@ -22,7 +22,7 @@ public class TestPlatformInfo implements PlatformInfo {
 
     @Override
     public boolean isModLoaded(String modId) {
-        return false;
+        return ItemRestrictions.MOD_ID.equals(modId);
     }
 
     @Override

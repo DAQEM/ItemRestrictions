@@ -52,8 +52,8 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
         Map<ResourceLocation, JsonObject> map = new HashMap<>();
         for (Map.Entry<ResourceLocation, Resource> entry : resourceMap.entrySet()) {
             ResourceLocation location = entry.getKey();
-            try {
-                JsonObject jsonElement = GsonHelper.parse(entry.getValue().openAsReader());
+            try (BufferedReader reader = entry.getValue().openAsReader()) {
+                JsonObject jsonElement = GsonHelper.parse(reader);
                 map.put(location, jsonElement);
             }
             catch (Exception runtimeException) {
@@ -106,7 +106,11 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
             JsonObject jsonObject = entry.getValue();
             jsonObject.addProperty("location", location.toString());
             try {
-                ItemRestriction itemRestriction = GSON.fromJson(entry.getValue(), ItemRestriction.class);
+                // Conditions supplied by optional mods only exist when those mods are installed.
+                if (jsonObject.has("required_mod") && !Platform.INFO.isModLoaded(GsonHelper.getAsString(jsonObject, "required_mod"))) {
+                    continue;
+                }
+                ItemRestriction itemRestriction = GSON.fromJson(jsonObject, ItemRestriction.class);
                 itemRestrictions.add(itemRestriction);
             }
             // A serializer can throw any runtime exception on malformed JSON, which must not abort the whole reload
