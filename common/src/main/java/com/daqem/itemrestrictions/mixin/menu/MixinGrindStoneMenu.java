@@ -1,12 +1,13 @@
 package com.daqem.itemrestrictions.mixin.menu;
 
 import com.daqem.arc.api.action.data.ActionDataBuilder;
-import com.daqem.arc.api.action.data.type.ActionDataType;
+import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.player.ArcPlayer;
 import com.daqem.itemrestrictions.data.RestrictionResult;
 import com.daqem.itemrestrictions.data.RestrictionType;
-import com.daqem.itemrestrictions.level.player.ItemRestrictionsServerPlayer;
+import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
+import com.daqem.knot.Knot;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -41,7 +42,7 @@ public abstract class MixinGrindStoneMenu extends AbstractContainerMenu {
     }
 
     @Inject(at = @At("TAIL"), method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V")
-    private void init(int i, Inventory inventory, ContainerLevelAccess containerLevelAccess, CallbackInfo ci) {
+    private void init(int containerId, Inventory inventory, ContainerLevelAccess access, CallbackInfo ci) {
         if (inventory.player instanceof ServerPlayer serverPlayer) {
             this.itemrestrictions$player = serverPlayer;
         }
@@ -51,7 +52,7 @@ public abstract class MixinGrindStoneMenu extends AbstractContainerMenu {
     private void slotsChanged(Container container, CallbackInfo ci) {
         if (this.itemrestrictions$player != null) {
             if (this.repairSlots.getItem(0).isEmpty() || this.repairSlots.getItem(1).isEmpty()) {
-                new ClientboundRestrictionPacket(RestrictionType.NONE).sendTo(this.itemrestrictions$player);
+                Knot.NETWORKING.sendToPlayer(this.itemrestrictions$player, new ClientboundRestrictionPacket(RestrictionType.NONE));
             }
         }
     }
@@ -62,15 +63,17 @@ public abstract class MixinGrindStoneMenu extends AbstractContainerMenu {
             if (!this.repairSlots.getItem(0).isEmpty() && !this.repairSlots.getItem(1).isEmpty()) {
                 ItemStack resultSlotItem = this.resultSlots.getItem(0);
                 if (!resultSlotItem.isEmpty()) {
-                    if (this.itemrestrictions$player instanceof ItemRestrictionsServerPlayer itemRestrictionsPlayer) {
+                    if (this.itemrestrictions$player instanceof ItemRestrictionsPlayer itemRestrictionsPlayer) {
                         if (this.itemrestrictions$player instanceof ArcPlayer arcPlayer) {
                             RestrictionResult result = itemRestrictionsPlayer.itemrestrictions$isRestricted(
                                     new ActionDataBuilder(arcPlayer, null)
-                                            .withData(ActionDataType.ITEM_STACK, resultSlotItem)
+                                            .withData(IActionDataType.ITEM_STACK, resultSlotItem)
+                                            .withData(IActionDataType.ITEM, resultSlotItem.getItem())
+                                            .withData(IActionDataType.WORLD, this.itemrestrictions$player.level())
                                             .build());
                             if (result.isRestricted(RestrictionType.REPAIR)) {
                                 this.getSlot(2).set(ItemStack.EMPTY);
-                                new ClientboundRestrictionPacket(RestrictionType.REPAIR).sendTo(this.itemrestrictions$player);
+                                Knot.NETWORKING.sendToPlayer(this.itemrestrictions$player, new ClientboundRestrictionPacket(RestrictionType.REPAIR));
                             }
                         }
                     }

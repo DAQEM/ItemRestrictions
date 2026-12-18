@@ -1,21 +1,21 @@
 package com.daqem.itemrestrictions.mixin.block;
 
 import com.daqem.arc.api.action.data.ActionDataBuilder;
-import com.daqem.arc.api.action.data.type.ActionDataType;
+import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.player.ArcPlayer;
-import com.daqem.itemrestrictions.ItemRestrictions;
 import com.daqem.itemrestrictions.data.RestrictionResult;
 import com.daqem.itemrestrictions.data.RestrictionType;
 import com.daqem.itemrestrictions.level.block.ItemRestrictionsFurnaceBlockEntity;
-import com.daqem.itemrestrictions.level.player.ItemRestrictionsServerPlayer;
+import com.daqem.itemrestrictions.level.menu.ItemRestrictionsAbstractFurnaceMenu;
+import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
+import com.daqem.knot.Knot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.RecipeHolder;
 import net.minecraft.world.inventory.StackedContentsCompatible;
 import net.minecraft.world.item.ItemStack;
@@ -37,7 +37,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -63,49 +62,35 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
         super(blockEntityType, blockPos, blockState);
     }
 
-    @Shadow
-    public abstract @NotNull ItemStack getItem(int i);
-
     @Unique
-    private RecipeManager.CachedCheck<Container, ? extends AbstractCookingRecipe> itemrestrictions$quickCheck;
+    private RecipeManager.CachedCheck<@NotNull Container, ? extends AbstractCookingRecipe> itemrestrictions$quickCheck;
 
     @Inject(at = @At("TAIL"), method = "<init>")
     private void init(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState, RecipeType<? extends AbstractCookingRecipe> recipeType, CallbackInfo ci) {
         this.itemrestrictions$quickCheck = RecipeManager.createCheck(recipeType);
     }
 
-    @Inject(at = @At("TAIL"), method = "stillValid(Lnet/minecraft/world/entity/player/Player;)Z")
-    private void stillValid(Player player, CallbackInfoReturnable<Boolean> cir) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            if (itemrestrictions$getPlayer() != serverPlayer) {
-                itemrestrictions$setPlayer(serverPlayer);
-                itemrestrictions$setPlayerUUID(serverPlayer.getUUID());
-                saveWithFullMetadata();
-            }
-        }
-    }
-
-    @Inject(at = @At("TAIL"), method = "saveAdditional(Lnet/minecraft/nbt/CompoundTag;)V")
-    private void saveAdditional(CompoundTag compoundTag, CallbackInfo ci) {
+    @Inject(at = @At("TAIL"), method = "saveAdditional")
+    private void saveAdditional(CompoundTag tag, CallbackInfo ci) {
         ServerPlayer serverPlayer = itemrestrictions$getPlayer();
         if (serverPlayer != null) {
-            compoundTag.putString("ItemRestrictionsServerPlayer", serverPlayer.getUUID().toString());
+            tag.putString("ItemRestrictionsServerPlayer", serverPlayer.getUUID().toString());
         } else {
             UUID uuid = itemrestrictions$getPlayerUUID();
             if (uuid != null) {
-                compoundTag.putString("ItemRestrictionsServerPlayer", uuid.toString());
+                tag.putString("ItemRestrictionsServerPlayer", uuid.toString());
             }
         }
     }
 
-    @Inject(at = @At("TAIL"), method = "load(Lnet/minecraft/nbt/CompoundTag;)V")
-    private void load(CompoundTag compoundTag, CallbackInfo ci) {
-        if (compoundTag.contains("ItemRestrictionsServerPlayer")) {
-            itemrestrictions$setPlayerUUID(UUID.fromString(compoundTag.getString("ItemRestrictionsServerPlayer")));
+    @Inject(at = @At("TAIL"), method = "load")
+    private void load(CompoundTag tag, CallbackInfo ci) {
+        if (tag.contains("ItemRestrictionsServerPlayer", Tag.TAG_STRING)) {
+            itemrestrictions$setPlayerUUID(UUID.fromString(tag.getString("ItemRestrictionsServerPlayer")));
         }
     }
 
-    @Inject(at = @At(value = "HEAD"), method = "serverTick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;)V", cancellable = true)
+    @Inject(at = @At(value = "HEAD"), method = "serverTick", cancellable = true)
     private static void serverTickRecipe(Level level, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity abstractFurnaceBlockEntity, CallbackInfo ci) {
         if (abstractFurnaceBlockEntity instanceof ItemRestrictionsFurnaceBlockEntity block) {
             if (block.itemrestrictions$getPlayer() == null && block.itemrestrictions$getPlayerUUID() != null && level.getServer() != null) {
@@ -118,15 +103,22 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
 
                     Recipe<?> recipe = block.itemrestrictions$getRecipe();
                     if (recipe != null) {
-
                         RestrictionResult result = new RestrictionResult();
 
-                        if (block.itemrestrictions$getPlayer() instanceof ItemRestrictionsServerPlayer player) {
-                            if (player instanceof ArcPlayer arcPlayer && ((ServerPlayer) player).getServer() != null) {
-                                result = player.itemrestrictions$isRestricted(
-                                        new ActionDataBuilder(arcPlayer, null)
-                                                .withData(ActionDataType.ITEM_STACK, recipe.getResultItem(((ServerPlayer) player).getServer().registryAccess()))
-                                                .build());
+                        if (block.itemrestrictions$getPlayer() instanceof ItemRestrictionsPlayer player) {
+                            if (player instanceof ArcPlayer arcPlayer) {
+                                try {
+                                    ItemStack resultStack = recipe.getResultItem(level.registryAccess());
+                                    result = player.itemrestrictions$isRestricted(
+                                            new ActionDataBuilder(arcPlayer, null)
+                                                    .withData(IActionDataType.ITEM_STACK, resultStack)
+                                                    .withData(IActionDataType.ITEM, resultStack.getItem())
+                                                    .withData(IActionDataType.WORLD, level)
+                                                    .withData(IActionDataType.BLOCK_STATE, blockState)
+                                                    .withData(IActionDataType.BLOCK_POSITION, blockPos)
+                                                    .build());
+                                } catch (Exception ignored) {
+                                }
                             }
                         }
 
@@ -160,9 +152,9 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
 
     @Unique
     private static void itemrestrictions$sendPacketCantCraft(RestrictionType type, ItemRestrictionsFurnaceBlockEntity block) {
-        if (block.itemrestrictions$getPlayer().containerMenu instanceof AbstractFurnaceMenu menu) {
-            if (menu.container.equals(block.itemrestrictions$getAbstractFurnaceBlockEntity())) {
-                new ClientboundRestrictionPacket(type).sendTo(block.itemrestrictions$getPlayer());
+        if (block.itemrestrictions$getPlayer().containerMenu instanceof ItemRestrictionsAbstractFurnaceMenu menu) {
+            if (menu.itemrestrictions$getContainer().equals(block.itemrestrictions$getAbstractFurnaceBlockEntity())) {
+                Knot.NETWORKING.sendToPlayer(block.itemrestrictions$getPlayer(), new ClientboundRestrictionPacket(type));
             }
         }
     }
@@ -204,7 +196,7 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
 
     @Override
     @Nullable
-    public RecipeManager.CachedCheck<Container, ? extends AbstractCookingRecipe> itemrestrictions$getQuickCheck() {
+    public RecipeManager.CachedCheck<@NotNull Container, ? extends AbstractCookingRecipe> itemrestrictions$getQuickCheck() {
         return itemrestrictions$quickCheck;
     }
 
@@ -217,7 +209,7 @@ public abstract class MixinAbstractFurnaceBlockEntity extends BaseContainerBlock
     @Override
     @Nullable
     public Recipe<?> itemrestrictions$getRecipe() {
-        if (getLevel() == null) return null;
+        if (getLevel() == null || getLevel().isClientSide()) return null;
         if (getItem(0).isEmpty()) return null;
         if (getItem(1).isEmpty()) return null;
         if (itemrestrictions$getQuickCheck() == null) return null;
