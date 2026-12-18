@@ -1,18 +1,20 @@
 package com.daqem.itemrestrictions.mixin.menu;
 
 import com.daqem.arc.api.action.data.ActionDataBuilder;
-import com.daqem.arc.api.action.data.type.ActionDataType;
+import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.player.ArcPlayer;
 import com.daqem.itemrestrictions.data.RestrictionResult;
 import com.daqem.itemrestrictions.data.RestrictionType;
-import com.daqem.itemrestrictions.level.player.ItemRestrictionsServerPlayer;
+import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
+import com.daqem.knot.Knot;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -32,16 +34,19 @@ public abstract class MixinEnchantmentMenu extends AbstractContainerMenu {
     }
 
     @Inject(at = @At("HEAD"), method = "clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z", cancellable = true)
-    private void clickMenuButton(Player player, int level, CallbackInfoReturnable<Boolean> cir) {
+    private void clickMenuButton(Player player, int buttonId, CallbackInfoReturnable<Boolean> cir) {
         if (player instanceof ServerPlayer serverPlayer) {
-            if (serverPlayer instanceof ItemRestrictionsServerPlayer itemRestrictionsPlayer) {
+            if (serverPlayer instanceof ItemRestrictionsPlayer itemRestrictionsPlayer) {
                 if (serverPlayer instanceof ArcPlayer arcPlayer) {
                     this.itemrestrictions$player = serverPlayer;
+                    ItemStack stack = getSlot(0).getItem();
                     RestrictionResult craftingResult = itemRestrictionsPlayer.itemrestrictions$isRestricted(new ActionDataBuilder(arcPlayer, null)
-                            .withData(ActionDataType.ITEM_STACK, getSlot(0).getItem())
+                            .withData(IActionDataType.ITEM_STACK, stack)
+                            .withData(IActionDataType.ITEM, stack.getItem())
+                            .withData(IActionDataType.WORLD, serverPlayer.level())
                             .build());
                     if (craftingResult.isRestricted(RestrictionType.ENCHANT)) {
-                        new ClientboundRestrictionPacket(RestrictionType.ENCHANT).sendTo(serverPlayer  );
+                        Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.ENCHANT));
                         cir.setReturnValue(false);
                     }
                 }
@@ -52,7 +57,7 @@ public abstract class MixinEnchantmentMenu extends AbstractContainerMenu {
     @Inject(at = @At("HEAD"), method = "slotsChanged(Lnet/minecraft/world/Container;)V")
     private void slotsChanged(Container container, CallbackInfo ci) {
         if (itemrestrictions$player != null) {
-            new ClientboundRestrictionPacket(RestrictionType.NONE).sendTo(this.itemrestrictions$player);
+            Knot.NETWORKING.sendToPlayer(this.itemrestrictions$player, new ClientboundRestrictionPacket(RestrictionType.NONE));
         }
     }
 }

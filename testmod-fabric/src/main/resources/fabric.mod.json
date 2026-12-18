@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "itemrestrictions_test",
+  "version": "1.0.0",
+  "name": "Item Restrictions Test Mod",
+  "description": "A test mod for Item Restrictions.",
+  "authors": [
+    "DAQEM"
+  ],
+  "license": "Apache-2.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.daqem.itemrestrictions.test.TestMod::init"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}",
+    "itemrestrictions": "*"
+  }
+}

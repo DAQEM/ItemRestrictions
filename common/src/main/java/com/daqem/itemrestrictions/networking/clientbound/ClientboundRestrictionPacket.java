@@ -1,50 +1,29 @@
 package com.daqem.itemrestrictions.networking.clientbound;
 
 import com.daqem.itemrestrictions.ItemRestrictions;
-import com.daqem.itemrestrictions.client.screen.ItemRestrictionsScreen;
-import com.daqem.itemrestrictions.config.ItemRestrictionsConfig;
 import com.daqem.itemrestrictions.data.RestrictionType;
-import com.daqem.itemrestrictions.networking.ItemRestrictionsNetworking;
-import dev.architectury.networking.NetworkManager;
-import dev.architectury.networking.simple.BaseS2CMessage;
-import dev.architectury.networking.simple.MessageType;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.player.LocalPlayer;
+import com.daqem.knot.api.codec.KnotStreamCodecs;
+import com.daqem.knot.api.codec.StreamCodec;
+import com.daqem.knot.networking.CustomPacketPayload;
 import net.minecraft.network.FriendlyByteBuf;
+import org.jetbrains.annotations.NotNull;
 
-public class ClientboundRestrictionPacket extends BaseS2CMessage {
+public record ClientboundRestrictionPacket(RestrictionType restrictionType) implements CustomPacketPayload {
 
-    private final RestrictionType restrictionType;
+    public static final Type<@NotNull ClientboundRestrictionPacket> TYPE = new Type<>(ItemRestrictions.API.getId("clientbound_restriction_packet"));
 
-    public ClientboundRestrictionPacket(RestrictionType restrictionType) {
-        this.restrictionType = restrictionType;
-    }
-
-    public ClientboundRestrictionPacket(FriendlyByteBuf friendlyByteBuf) {
-        this.restrictionType = friendlyByteBuf.readEnum(RestrictionType.class);
-    }
-
-    @Override
-    public MessageType getType() {
-        return ItemRestrictionsNetworking.CLIENTBOUND_RESTRICTION;
-    }
+    public static final StreamCodec<FriendlyByteBuf, ClientboundRestrictionPacket> STREAM_CODEC = StreamCodec.composite(
+            KnotStreamCodecs.enumCodec(RestrictionType.class),
+            ClientboundRestrictionPacket::restrictionType,
+            ClientboundRestrictionPacket::new
+    );
 
     @Override
-    public void write(FriendlyByteBuf buf) {
-        buf.writeEnum(restrictionType);
+    public @NotNull Type<? extends @NotNull CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    @Override
-    public void handle(NetworkManager.PacketContext context) {
-        if (ItemRestrictionsConfig.isDebug.get()) {
-            ItemRestrictions.LOGGER.error("Received restriction packet from server! Restriction type: " + restrictionType);
-        }
-        if (context.getPlayer() instanceof LocalPlayer) {
-            Screen currentScreen = Minecraft.getInstance().screen;
-            if (currentScreen instanceof ItemRestrictionsScreen itemRestrictionsScreen) {
-                itemRestrictionsScreen.itemrestrictions$cantCraft(restrictionType);
-            }
-        }
+    public RestrictionType getRestrictionType() {
+        return restrictionType;
     }
 }

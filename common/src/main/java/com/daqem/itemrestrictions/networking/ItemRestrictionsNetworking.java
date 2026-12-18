@@ -1,16 +1,16 @@
 package com.daqem.itemrestrictions.networking;
 
-import com.daqem.itemrestrictions.ItemRestrictions;
+
+import com.daqem.itemrestrictions.client.networking.ClientboundRestrictionPacketHandler;
+import com.daqem.itemrestrictions.client.networking.ClientboundUpdateItemRestrictionsPacketHandler;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
-import dev.architectury.networking.simple.MessageType;
-import dev.architectury.networking.simple.SimpleNetworkManager;
+import com.daqem.itemrestrictions.networking.clientbound.ClientboundUpdateItemRestrictionsPacket;
+import com.daqem.knot.Knot;
 
 public interface ItemRestrictionsNetworking {
 
-    SimpleNetworkManager NETWORK = SimpleNetworkManager.create(ItemRestrictions.MOD_ID);
-
-    MessageType CLIENTBOUND_RESTRICTION = NETWORK.registerS2C("clientbound_restriction", ClientboundRestrictionPacket::new);
-
-    public static void init() {
+    static void init() {
+        Knot.NETWORKING.registerClientbound(ClientboundRestrictionPacket.TYPE, ClientboundRestrictionPacket.STREAM_CODEC, () -> ClientboundRestrictionPacketHandler::handle);
+        Knot.NETWORKING.registerClientbound(ClientboundUpdateItemRestrictionsPacket.TYPE, ClientboundUpdateItemRestrictionsPacket.STREAM_CODEC, () -> ClientboundUpdateItemRestrictionsPacketHandler::handle);
     }
 }

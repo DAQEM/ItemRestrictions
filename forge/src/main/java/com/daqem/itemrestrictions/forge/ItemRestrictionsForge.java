@@ -1,20 +1,20 @@
 package com.daqem.itemrestrictions.forge;
 
 import com.daqem.itemrestrictions.ItemRestrictions;
-import dev.architectury.platform.forge.EventBuses;
-import net.minecraftforge.fml.DistExecutor;
+import com.daqem.itemrestrictions.level.block.BrewingMixer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(ItemRestrictions.MOD_ID)
 public class ItemRestrictionsForge {
     public ItemRestrictionsForge() {
-        EventBuses.registerModEventBus(ItemRestrictions.MOD_ID, FMLJavaModLoadingContext.get().getModEventBus());
         ItemRestrictions.init();
+        BrewingMixer.set(ItemRestrictionsForge::mix);
+    }
 
-        DistExecutor.safeRunForDist(
-                () -> SideProxyForge.Client::new,
-                () -> SideProxyForge.Server::new
-        );
+    private static ItemStack mix(ItemStack ingredient, ItemStack potion) {
+        ItemStack output = BrewingRecipeRegistry.getOutput(potion, ingredient);
+        return output.isEmpty() ? potion : output;
     }
 }
