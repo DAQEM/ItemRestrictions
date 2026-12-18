@@ -1,12 +1,13 @@
 package com.daqem.itemrestrictions.mixin.menu;
 
 import com.daqem.arc.api.action.data.ActionDataBuilder;
-import com.daqem.arc.api.action.data.type.ActionDataType;
+import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.player.ArcPlayer;
 import com.daqem.itemrestrictions.data.RestrictionResult;
 import com.daqem.itemrestrictions.data.RestrictionType;
-import com.daqem.itemrestrictions.level.player.ItemRestrictionsServerPlayer;
+import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
+import com.daqem.knot.Knot;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
@@ -24,20 +25,22 @@ public abstract class MixinCraftingMenu extends RecipeBookMenu<CraftingContainer
         super(menuType, i);
     }
 
-    @Inject(at = @At("TAIL"), method = "slotChangedCraftingGrid(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;)V")
-    private static void slotChangedCraftingGrid(AbstractContainerMenu abstractContainerMenu, Level level, Player player, CraftingContainer craftingContainer, ResultContainer resultContainer, CallbackInfo ci) {
+    @Inject(at = @At("TAIL"), method = "slotChangedCraftingGrid")
+    private static void slotChangedCraftingGrid(AbstractContainerMenu menu, Level level, Player player, CraftingContainer container, ResultContainer resultSlots, CallbackInfo ci) {
         if (player instanceof ServerPlayer serverPlayer) {
-            if (serverPlayer instanceof ItemRestrictionsServerPlayer itemRestrictionsPlayer) {
+            if (serverPlayer instanceof ItemRestrictionsPlayer itemRestrictionsPlayer) {
                 if (serverPlayer instanceof ArcPlayer arcPlayer) {
-                    ItemStack itemStack = resultContainer.getItem(0);
+                    ItemStack itemStack = resultSlots.getItem(0);
                     RestrictionResult restrictionResult = itemRestrictionsPlayer.itemrestrictions$isRestricted(new ActionDataBuilder(arcPlayer, null)
-                            .withData(ActionDataType.ITEM_STACK, itemStack)
+                            .withData(IActionDataType.ITEM_STACK, itemStack)
+                            .withData(IActionDataType.ITEM, itemStack.getItem())
+                            .withData(IActionDataType.WORLD, level)
                             .build());
                     if (restrictionResult.isRestricted(RestrictionType.CRAFT)) {
-                        resultContainer.setItem(0, ItemStack.EMPTY);
-                        new ClientboundRestrictionPacket(RestrictionType.CRAFT).sendTo(serverPlayer);
+                        resultSlots.setItem(0, ItemStack.EMPTY);
+                        Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.CRAFT));
                     } else {
-                        new ClientboundRestrictionPacket(RestrictionType.NONE).sendTo(serverPlayer);
+                        Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.NONE));
                     }
                 }
             }

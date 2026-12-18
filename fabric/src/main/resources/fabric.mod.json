@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "id": "itemrestrictions",
+  "id": "${mod_id}",
   "version": "${version}",
-  "name": "Item Restrictions",
-  "description": "",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
   "authors": [
-    "DAQEM"
+    "${mod_author}"
   ],
   "contact": {
-    "homepage": "https://daqem.com/",
-    "sources": "https://github.com/DAQEM/ItemRestrictions"
+    "homepage": "${mod_website}",
+    "sources": "${mod_repository}"
   },
-  "license": "MIT",
+  "license": "${mod_license}",
   "icon": "icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
       "com.daqem.itemrestrictions.fabric.ItemRestrictionsFabric"
-    ],
-    "client": [
-      "com.daqem.itemrestrictions.fabric.client.ItemRestrictionsFabricClient"
     ]
   },
   "mixins": [
-    "itemrestrictions.mixins.json",
     "itemrestrictions-common.mixins.json"
   ],
+  "accessWidener": "itemrestrictions.accesswidener",
   "depends": {
-    "fabric": "*",
-    "minecraft": ">=${minecraft_version}",
-    "architectury": ">=${architectury_version}",
+    "fabricloader": ">=0.16.10",
+    "fabric-api": ">=${fabric_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}",
+    "knot": ">=${knot_version}",
+    "yamlconfig": ">=${yamlconfig_version}",
     "arc": ">=${arc_version}"
   }
 }

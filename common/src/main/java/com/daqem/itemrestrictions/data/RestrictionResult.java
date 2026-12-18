@@ -4,6 +4,7 @@ import com.daqem.itemrestrictions.ItemRestrictions;
 import net.minecraft.network.chat.MutableComponent;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 public class RestrictionResult {
@@ -15,16 +16,17 @@ public class RestrictionResult {
     }
 
     public RestrictionResult(List<RestrictionType> restrictedBy) {
-        this.restrictedBy = restrictedBy;
+        // Copied, as the given list can be the one of an item restriction itself
+        this.restrictedBy = new ArrayList<>(new LinkedHashSet<>(restrictedBy));
     }
 
+    /**
+     * Combines the restriction types of both results in a new result. This result and the other result stay unchanged.
+     */
     public RestrictionResult merge(RestrictionResult other) {
-        for (RestrictionType type : other.restrictedBy) {
-            if (!this.restrictedBy.contains(type)) {
-                this.restrictedBy.add(type);
-            }
-        }
-        return this;
+        List<RestrictionType> types = new ArrayList<>(this.restrictedBy);
+        types.addAll(other.restrictedBy);
+        return new RestrictionResult(types);
     }
 
     public boolean isRestricted() {
@@ -42,6 +44,6 @@ public class RestrictionResult {
 
     @SuppressWarnings("unused")
     public MutableComponent getMessage() {
-        return ItemRestrictions.translatable("inventory.restricted", this.restrictedBy.size());
+        return ItemRestrictions.API.translatable("inventory.restricted", this.restrictedBy.size());
     }
 }

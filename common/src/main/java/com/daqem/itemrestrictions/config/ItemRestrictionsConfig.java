@@ -1,26 +1,36 @@
 package com.daqem.itemrestrictions.config;
 
 import com.daqem.itemrestrictions.ItemRestrictions;
-import com.supermartijn642.configlib.api.ConfigBuilders;
-import com.supermartijn642.configlib.api.IConfigBuilder;
+import com.daqem.knot.api.platform.Platform;
+import com.daqem.yamlconfig.api.config.ConfigExtension;
+import com.daqem.yamlconfig.api.config.ConfigType;
+import com.daqem.yamlconfig.api.config.IConfigBuilder;
+import com.daqem.yamlconfig.api.config.entry.IConfigEntry;
+import com.daqem.yamlconfig.impl.config.ConfigBuilder;
 
-import java.util.function.Supplier;
+import java.util.List;
 
 public class ItemRestrictionsConfig {
 
-    @SuppressWarnings({"EmptyMethod", "unused"})
-    public static void init() {
-    }
-
-    public static final Supplier<Boolean> isDebug;
+    public static final IConfigEntry<List<String>> excludedRestrictions;
 
     static {
-        IConfigBuilder config = ConfigBuilders.newTomlConfig(ItemRestrictions.MOD_ID, null, false);
+        IConfigBuilder builder = new ConfigBuilder(
+                ItemRestrictions.MOD_ID,
+                "item-restrictions-common",
+                ConfigExtension.YAML,
+                ConfigType.COMMON,
+                Platform.INFO.getConfigFolder().resolve(ItemRestrictions.MOD_ID)
+        );
 
-        config.push("debug");
-        isDebug = config.comment("if true, debug mode is enabled").define("is_debug", false);
-        config.pop();
+        builder.push("restrictions");
+        excludedRestrictions = builder.defineStringList("excluded_restrictions", List.of())
+                .withComments("A list of restriction IDs to exclude from the game. Example: ['<namespace>:<restriction_id>']");
+        builder.pop();
 
-        config.build();
+        builder.build();
+    }
+
+    public static void init() {
     }
 }

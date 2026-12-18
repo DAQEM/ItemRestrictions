@@ -1,0 +1,24 @@
+{
+  "icon": {
+    "id": "minecraft:potion",
+    "count": 1,
+    "tag": {
+      "Potion": "minecraft:swiftness"
+    }
+  },
+  "types": [
+    "brew"
+  ],
+  "conditions": [
+    {
+      "type": "arc:item",
+      "item": {
+        "id": "minecraft:potion",
+        "count": 1,
+        "tag": {
+          "Potion": "minecraft:swiftness"
+        }
+      }
+    }
+  ]
+}
