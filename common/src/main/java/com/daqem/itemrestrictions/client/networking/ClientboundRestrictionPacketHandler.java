@@ -13,8 +13,8 @@ public class ClientboundRestrictionPacketHandler {
     public static void handle(@NotNull ClientboundRestrictionPacket packet, ClientboundContext clientboundContext) {
         if (clientboundContext.player() instanceof LocalPlayer) {
             Screen currentScreen = Minecraft.getInstance().screen;
-            if (currentScreen instanceof ItemRestrictionsScreen itemRestrictionsScreen) {
-                itemRestrictionsScreen.itemrestrictions$cantCraft(packet.getRestrictionType());
+            if (currentScreen != null) {
+                ItemRestrictionsScreen.setRestriction(currentScreen, packet.getRestrictionType());
             }
         }
     }

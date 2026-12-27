@@ -5,7 +5,7 @@ import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.player.ArcPlayer;
 import com.daqem.itemrestrictions.data.RestrictionResult;
 import com.daqem.itemrestrictions.data.RestrictionType;
-import com.daqem.itemrestrictions.level.block.BrewingMixer;
+import com.daqem.knot.api.platform.Platform;
 import com.daqem.itemrestrictions.level.block.ItemRestrictionsBrewingStandBlockEntity;
 import com.daqem.itemrestrictions.level.menu.ItemRestrictionsBrewingStandMenu;
 import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
@@ -89,7 +89,7 @@ public abstract class MixinBrewingStandBlockEntity extends BaseContainerBlockEnt
                     ItemStack ingredient = entity.getItem(3);
                     for (int i = 0; i < 3; i++) {
                         ItemStack potion = entity.getItem(i);
-                        ItemStack mixedPotion = BrewingMixer.mix(ingredient, potion);
+                        ItemStack mixedPotion = Platform.INFO.mixPotion(ingredient, potion);
 
                         RestrictionResult result = new RestrictionResult();
 

@@ -1,5 +1,12 @@
 package com.daqem.itemrestrictions.event;
 
+import com.daqem.itemrestrictions.data.ItemRestrictionManager;
+import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
+import com.daqem.itemrestrictions.networking.clientbound.ClientboundUpdateItemRestrictionsPacket;
+import com.daqem.knot.Knot;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.SmithingMenu;
+import net.minecraft.world.item.Items;
 import com.daqem.arc.api.action.data.ActionDataBuilder;
 import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.player.ArcPlayer;
@@ -209,5 +216,127 @@ public class ItemRestrictionsEvents {
             }
             return EventResult.PASS;
         }, EventPriority.HIGHEST);
+
+        Knot.Events.Player.PLAYER_JOIN.register(player ->
+                Knot.NETWORKING.sendToPlayer(player, new ClientboundUpdateItemRestrictionsPacket(ItemRestrictionManager.getInstance().getItemRestrictions())));
+
+        Knot.Events.Server.RELOAD_RESOURCES.register(playerList -> {
+            for (ServerPlayer player : playerList.getPlayers()) {
+                Knot.NETWORKING.sendToPlayer(player, new ClientboundUpdateItemRestrictionsPacket(ItemRestrictionManager.getInstance().getItemRestrictions()));
+            }
+        });
+
+        Knot.Events.Menu.CRAFTING_RESULT.register((menu, level, player, container, resultSlots) -> {
+            if (player instanceof ServerPlayer serverPlayer && serverPlayer instanceof ItemRestrictionsPlayer itemRestrictionsPlayer && serverPlayer instanceof ArcPlayer arcPlayer) {
+                ItemStack itemStack = resultSlots.getItem(0);
+                RestrictionResult restrictionResult = itemRestrictionsPlayer.itemrestrictions$isRestricted(new ActionDataBuilder(arcPlayer, null)
+                        .withData(IActionDataType.ITEM_STACK, itemStack)
+                        .withData(IActionDataType.ITEM, itemStack.getItem())
+                        .withData(IActionDataType.WORLD, level)
+                        .build());
+                if (restrictionResult.isRestricted(RestrictionType.CRAFT)) {
+                    resultSlots.setItem(0, ItemStack.EMPTY);
+                    Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.CRAFT));
+                } else {
+                    Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.NONE));
+                }
+            }
+        });
+
+        Knot.Events.Menu.ANVIL_RESULT.register((menu, player, inputSlots, resultSlots) -> {
+            if (player instanceof ServerPlayer serverPlayer && serverPlayer instanceof ItemRestrictionsPlayer itemRestrictionsPlayer && serverPlayer instanceof ArcPlayer arcPlayer) {
+                ItemStack inputStack = inputSlots.getItem(0);
+                if (!inputStack.isEmpty() && !inputSlots.getItem(1).isEmpty() && !inputSlots.getItem(1).is(Items.ENCHANTED_BOOK)) {
+                    RestrictionResult restrictionResult = itemRestrictionsPlayer.itemrestrictions$isRestricted(new ActionDataBuilder(arcPlayer, null)
+                            .withData(IActionDataType.ITEM_STACK, inputStack)
+                            .withData(IActionDataType.ITEM, inputStack.getItem())
+                            .withData(IActionDataType.WORLD, serverPlayer.level())
+                            .build());
+                    if (restrictionResult.isRestricted(RestrictionType.REPAIR)) {
+                        resultSlots.setItem(0, ItemStack.EMPTY);
+                        Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.REPAIR));
+                        return EventResult.INTERRUPT_FALSE;
+                    }
+                }
+            }
+            return EventResult.PASS;
+        });
+
+        Knot.Events.Menu.SMITHING_RESULT.register((menu, player, inputSlots, resultSlots) -> {
+            if (player instanceof ServerPlayer serverPlayer && serverPlayer instanceof ItemRestrictionsPlayer itemRestrictionsPlayer && serverPlayer instanceof ArcPlayer arcPlayer) {
+                if (!inputSlots.getItem(0).isEmpty() && !inputSlots.getItem(1).isEmpty()) {
+                    ItemStack stack = resultSlots.getItem(0);
+                    RestrictionResult restrictionResult = itemRestrictionsPlayer.itemrestrictions$isRestricted(new ActionDataBuilder(arcPlayer, null)
+                            .withData(IActionDataType.ITEM_STACK, stack)
+                            .withData(IActionDataType.ITEM, stack.getItem())
+                            .withData(IActionDataType.WORLD, serverPlayer.level())
+                            .build());
+                    if (restrictionResult.isRestricted(RestrictionType.CRAFT)) {
+                        resultSlots.setItem(0, ItemStack.EMPTY);
+                        Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.CRAFT));
+                        return EventResult.INTERRUPT_FALSE;
+                    }
+                }
+            }
+            return EventResult.PASS;
+        });
+
+        Knot.Events.Menu.ITEM_COMBINER_SLOTS_CHANGED.register((menu, player, changedContainer) -> {
+            if (menu instanceof AnvilMenu || menu instanceof SmithingMenu) {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    if (!(!menu.getSlot(0).getItem().isEmpty() && !menu.getSlot(1).getItem().isEmpty())) {
+                        Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.NONE));
+                    }
+                }
+            }
+        });
+
+        Knot.Events.Menu.GRINDSTONE_SLOTS_CHANGED.register((menu, repairSlots, player) -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                if (repairSlots.getItem(0).isEmpty() || repairSlots.getItem(1).isEmpty()) {
+                    Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.NONE));
+                }
+            }
+        });
+
+        Knot.Events.Menu.GRINDSTONE_RESULT.register((menu, repairSlots, resultSlots, player) -> {
+            if (player instanceof ServerPlayer serverPlayer && !repairSlots.getItem(0).isEmpty() && !repairSlots.getItem(1).isEmpty()) {
+                ItemStack resultSlotItem = resultSlots.getItem(0);
+                if (!resultSlotItem.isEmpty() && serverPlayer instanceof ItemRestrictionsPlayer itemRestrictionsPlayer && serverPlayer instanceof ArcPlayer arcPlayer) {
+                    RestrictionResult result = itemRestrictionsPlayer.itemrestrictions$isRestricted(
+                            new ActionDataBuilder(arcPlayer, null)
+                                    .withData(IActionDataType.ITEM_STACK, resultSlotItem)
+                                    .withData(IActionDataType.ITEM, resultSlotItem.getItem())
+                                    .withData(IActionDataType.WORLD, serverPlayer.level())
+                                    .build());
+                    if (result.isRestricted(RestrictionType.REPAIR)) {
+                        menu.getSlot(2).set(ItemStack.EMPTY);
+                        Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.REPAIR));
+                    }
+                }
+            }
+        });
+
+        Knot.Events.Menu.ENCHANTMENT_CLICK.register((menu, player, buttonId) -> {
+            if (player instanceof ServerPlayer serverPlayer && serverPlayer instanceof ItemRestrictionsPlayer itemRestrictionsPlayer && serverPlayer instanceof ArcPlayer arcPlayer) {
+                ItemStack stack = menu.getSlot(0).getItem();
+                RestrictionResult craftingResult = itemRestrictionsPlayer.itemrestrictions$isRestricted(new ActionDataBuilder(arcPlayer, null)
+                        .withData(IActionDataType.ITEM_STACK, stack)
+                        .withData(IActionDataType.ITEM, stack.getItem())
+                        .withData(IActionDataType.WORLD, serverPlayer.level())
+                        .build());
+                if (craftingResult.isRestricted(RestrictionType.ENCHANT)) {
+                    Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.ENCHANT));
+                    return EventResult.INTERRUPT_FALSE;
+                }
+            }
+            return EventResult.PASS;
+        });
+
+        Knot.Events.Menu.ENCHANTMENT_SLOTS_CHANGED.register((menu, changedContainer, player) -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                Knot.NETWORKING.sendToPlayer(serverPlayer, new ClientboundRestrictionPacket(RestrictionType.NONE));
+            }
+        });
     }
 }

@@ -1,5 +1,6 @@
 package com.daqem.itemrestrictions;
 
+import java.io.InputStream;
 import com.daqem.knot.api.platform.KnotEnvironment;
 import com.daqem.knot.api.platform.KnotPlatform;
 import com.daqem.knot.api.platform.ModInfo;
@@ -14,6 +15,11 @@ import java.util.Optional;
  * Models a server with Item Restrictions installed and no optional integrations.
  */
 public class TestPlatformInfo implements PlatformInfo {
+
+    @Override
+    public Optional<InputStream> openResource(String modId, String resourcePath) {
+        return Optional.empty();
+    }
 
     @Override
     public KnotPlatform getPlatform() {
