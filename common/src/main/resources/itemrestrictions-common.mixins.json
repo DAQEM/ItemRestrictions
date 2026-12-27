@@ -5,23 +5,14 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "${mod_id}.refmap.json",
   "client": [
-    "client.ClientLanguageMixin",
-    "client.MixinScreen"
   ],
   "mixins": [
     "MixinPlayer",
-    "MixinPlayerList",
     "block.MixinAbstractFurnaceBlockEntity",
     "block.MixinBrewingStandBlockEntity",
     "block.MixinPlayerTrackingBlockEntity",
     "menu.MixinAbstractFurnaceMenu",
-    "menu.MixinAnvilMenu",
-    "menu.MixinBrewingStandMenu",
-    "menu.MixinCraftingMenu",
-    "menu.MixinEnchantmentMenu",
-    "menu.MixinGrindStoneMenu",
-    "menu.MixingSmithingMenu",
-    "menu.MixinItemCombinerMenu"
+    "menu.MixinBrewingStandMenu"
   ],
   "injectors": {
     "defaultRequire": 1

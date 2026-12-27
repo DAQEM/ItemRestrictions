@@ -1,5 +1,7 @@
 package com.daqem.itemrestrictions;
 
+import com.daqem.knot.api.platform.Platform;
+import com.daqem.itemrestrictions.client.screen.ItemRestrictionsScreen;
 import com.daqem.arc.registry.ArcRegistry;
 import com.daqem.itemrestrictions.config.ItemRestrictionsConfig;
 import com.daqem.itemrestrictions.data.ItemRestrictionManager;
@@ -15,6 +17,7 @@ public class ItemRestrictions {
     public static void init() {
         ItemRestrictionsConfig.init();
         registerEvents();
+        Platform.INFO.executeOnPhysicalClient(() -> ItemRestrictionsScreen::init);
         initRegistry();
         initNetworking();
         Knot.RELOAD_REGISTRY.registerData(API.getId(MOD_ID), new ItemRestrictionManager());
