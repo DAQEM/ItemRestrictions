@@ -14,8 +14,6 @@ import com.daqem.arc.registry.ArcRegistry;
 import com.daqem.itemrestrictions.ItemRestrictions;
 import com.google.gson.*;
 
-import com.mojang.brigadier.RedirectModifier;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
@@ -92,12 +90,14 @@ public class ItemRestriction {
                 }
             });
 
-            conditionsArray.forEach(jsonElement -> {
-                Identifier conditionTypeLocation = Identifier.parse(GsonHelper.getAsString(jsonElement.getAsJsonObject(), "type"));
-                ArcRegistry.CONDITION.getOptional(conditionTypeLocation).ifPresent(conditionType -> {
-                    conditions.add(conditionType.getSerializer().fromJson(Identifier.parse(""), jsonElement.getAsJsonObject()));
-                });
-            });
+            for (JsonElement element : conditionsArray) {
+                JsonObject condition = GsonHelper.convertToJsonObject(element, "condition");
+                Identifier type = getIdentifier(condition, "type");
+                var serializer = ArcRegistry.CONDITION.getOptional(type)
+                        .orElseThrow(() -> new JsonParseException("Unknown condition " + type))
+                        .getSerializer();
+                conditions.add(serializer.fromJson(location, condition));
+            }
 
             return new ItemRestriction(location, iconStackTemplate, restrictionTypes, conditions, clientSide);
         }

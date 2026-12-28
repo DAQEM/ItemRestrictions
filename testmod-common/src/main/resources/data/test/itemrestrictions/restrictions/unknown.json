@@ -1,0 +1,4 @@
+{
+  "types": ["place_block"],
+  "conditions": [{"type": "missing:quest_completed"}]
+}

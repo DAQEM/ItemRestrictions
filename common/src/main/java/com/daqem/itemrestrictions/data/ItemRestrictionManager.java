@@ -52,8 +52,8 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
         Map<Identifier, JsonObject> map = new HashMap<>();
         for (Map.Entry<Identifier, Resource> entry : resourceMap.entrySet()) {
             Identifier location = entry.getKey();
-            try {
-                JsonObject jsonElement = GsonHelper.parse(entry.getValue().openAsReader());
+            try (BufferedReader reader = entry.getValue().openAsReader()) {
+                JsonObject jsonElement = GsonHelper.parse(reader);
                 map.put(location, jsonElement);
             }
             catch (Exception runtimeException) {
@@ -109,8 +109,9 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
                 ItemRestriction itemRestriction = GSON.fromJson(entry.getValue(), ItemRestriction.class);
                 itemRestrictions.add(itemRestriction);
             }
-            catch (JsonParseException | IllegalArgumentException runtimeException) {
-                ItemRestrictions.API.LOGGER.error("Parsing error loading item restriction {}", location, runtimeException);
+            catch (RuntimeException exception) {
+                // A failed condition (including inside an Arc group) invalidates the whole rule.
+                ItemRestrictions.API.LOGGER.warn("Disabled item restriction {}: {}", location, exception.getMessage());
             }
         }
 

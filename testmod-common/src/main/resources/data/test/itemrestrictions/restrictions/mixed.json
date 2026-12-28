@@ -1,0 +1,7 @@
+{
+  "types": ["place_block"],
+  "conditions": [
+    {"type": "arc:item", "item": {"id": "minecraft:acacia_planks"}},
+    {"type": "missing:quest_completed"}
+  ]
+}
