@@ -3,7 +3,9 @@ package com.daqem.itemrestrictions.data;
 import com.daqem.itemrestrictions.ItemRestrictions;
 import com.daqem.itemrestrictions.config.ItemRestrictionsConfig;
 import com.daqem.knot.api.platform.Platform;
-import com.google.common.collect.ImmutableMap;
+import com.daqem.arc.api.action.data.IActionDataType;
+import com.daqem.arc.data.ActionData;
+import net.minecraft.world.item.ItemStack;
 import com.google.gson.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -29,7 +31,7 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
             .registerTypeHierarchyAdapter(ItemRestriction.class, new ItemRestriction.Serializer())
             .create();
 
-    private ImmutableMap<Identifier, ItemRestriction> itemRestrictions = ImmutableMap.of();
+    private volatile RestrictionIndex index = new RestrictionIndex(List.of());
 
     private static ItemRestrictionManager instance;
 
@@ -121,11 +123,7 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
     @Override
     protected void apply(List<ItemRestriction> object, @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profilerFiller) {
         ItemRestrictions.API.LOGGER.info("Loaded {} item restrictions", object.size());
-        this.itemRestrictions = object.stream()
-                .collect(ImmutableMap.toImmutableMap(
-                        ItemRestriction::getIdentifier,
-                        itemRestriction -> itemRestriction
-                ));
+        setItemRestrictions(object);
     }
 
     public static ItemRestrictionManager getInstance() {
@@ -133,18 +131,39 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
     }
 
     public List<ItemRestriction> getItemRestrictions() {
-        return itemRestrictions.values().asList();
+        return index.rules.values().asList();
     }
 
     public ItemRestriction getItemRestriction(Identifier location) {
-        return itemRestrictions.get(location);
+        return index.rules.get(location);
     }
 
     public void setItemRestrictions(List<ItemRestriction> itemRestrictions) {
-        this.itemRestrictions = itemRestrictions.stream()
-                .collect(ImmutableMap.toImmutableMap(
-                        ItemRestriction::getIdentifier,
-                        itemRestriction -> itemRestriction
-                ));
+        index = new RestrictionIndex(itemRestrictions);
+    }
+
+    /** Ordered candidates, including dynamic rules. Always evaluate before enforcing. */
+    public List<ItemRestriction> getCandidates(ItemStack stack) {
+        return index.candidates(stack.typeHolder()).toList();
+    }
+
+    /** Rules actually blocking the given action, including all event-specific Arc data. */
+    public List<ItemRestriction> getApplicableRestrictions(ActionData data) {
+        ItemStack stack = data.getData(IActionDataType.ITEM_STACK);
+        if (stack == null) return List.of();
+        boolean client = data.getPlayer().arc$getLevel().isClientSide();
+        return index.candidates(stack.typeHolder())
+                .filter(rule -> !client || rule.isClientSide())
+                .filter(rule -> rule.matches(data))
+                .toList();
+    }
+
+    /** Combines restrictions without mutating a rule or re-evaluating its conditions. */
+    public RestrictionResult evaluate(ActionData data) {
+        RestrictionResult result = new RestrictionResult();
+        for (var rule : getApplicableRestrictions(data)) {
+            result.merge(new RestrictionResult(rule.getRestrictionTypes()));
+        }
+        return result;
     }
 }

@@ -15,7 +15,7 @@ public class RestrictionResult {
     }
 
     public RestrictionResult(List<RestrictionType> restrictedBy) {
-        this.restrictedBy = restrictedBy;
+        this.restrictedBy = new ArrayList<>(restrictedBy);
     }
 
     public RestrictionResult merge(RestrictionResult other) {

@@ -23,6 +23,7 @@ public class TestMod {
             var manager = ItemRestrictionManager.getInstance();
             if (manager.getItemRestriction(Identifier.parse("test:unknown")) != null
                     || manager.getItemRestriction(Identifier.parse("test:mixed")) != null
+                    || manager.getItemRestriction(Identifier.parse("test:nested")) != null
                     || manager.getItemRestriction(Identifier.parse("test:pickaxe_test")) == null) {
                 throw new AssertionError("Only rules with unknown conditions should be disabled");
             }

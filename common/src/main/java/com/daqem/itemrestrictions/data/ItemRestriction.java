@@ -36,29 +36,18 @@ public class ItemRestriction {
         this.location = location;
         this.iconTemplate = iconTemplate;
         this.cachedIcon = null;
-        this.restrictionTypes = restrictionTypes;
-        this.conditions = conditions;
+        this.restrictionTypes = List.copyOf(restrictionTypes);
+        this.conditions = List.copyOf(conditions);
         this.clientSide = clientSide;
     }
 
     public RestrictionResult isRestricted(ActionData actionData) {
-        ItemStack itemStack = actionData.getData(IActionDataType.ITEM_STACK);
+        return matches(actionData) ? new RestrictionResult(restrictionTypes) : new RestrictionResult();
+    }
 
-        if (itemStack == null) {
-            return new RestrictionResult();
-        }
-
-        boolean allConditionsMet = this.conditions.stream()
-                .allMatch(condition ->
-                        (condition.isMet(actionData) && !condition.isInverted()) ||
-                                (!condition.isMet(actionData) && condition.isInverted())
-                );
-
-        if (allConditionsMet) {
-            return new RestrictionResult(this.restrictionTypes);
-        } else {
-            return new RestrictionResult();
-        }
+    boolean matches(ActionData actionData) {
+        return actionData.getData(IActionDataType.ITEM_STACK) != null
+                && conditions.stream().allMatch(condition -> condition.isMet(actionData) != condition.isInverted());
     }
 
     public static class Serializer implements JsonDeserializer<ItemRestriction>, ArcSerializer {
