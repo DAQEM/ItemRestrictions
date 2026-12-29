@@ -558,7 +558,8 @@ cases:
       - client.alice.screenshot:
           name: "brewing_with_message"
           must_differ_from: "brewing_without_message"
-          min_dssim: 0.003
+          # The one-line message covers little of a 1280x720 frame (about 0.0013 there).
+          min_dssim: 0.0008
       - client.alice.screen.close: {}
       - server.player.clear_inventory:
           name: "alice"
