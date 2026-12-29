@@ -6,20 +6,3 @@ plugins {
     // see https://modmuss50.github.io/mod-publish-plugin/ for new versions
     id "me.modmuss50.mod-publish-plugin" version "2.1.1"
 }
-// Resolve only explicitly selected Questlines development builds from Maven Local.
-subprojects {
-    def local = [('com.daqem.knot'): knot_version, ('com.daqem.arc'): arc_version]
-            .findAll { group, version -> version.contains('-questlines.') }
-    if (!local.isEmpty()) {
-        // Transitive dependencies can pull in the older release on runtimeClasspath.
-        configurations.configureEach {
-            resolutionStrategy.eachDependency { details ->
-                if (local.containsKey(details.requested.group)) details.useVersion(local[details.requested.group])
-            }
-        }
-        repositories.exclusiveContent {
-            forRepository { project.repositories.mavenLocal() }
-            filter { local.keySet().each { includeGroup(it) } }
-        }
-    }
-}

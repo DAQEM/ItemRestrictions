@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.properties` and the changelog kept at the time.
 
-## [Unreleased]
+## [23.2.0] - 2026-12-29
 
 ### Added
 - Indexed restrictions by item and by item tag, using live tags, with an ordered fallback for rules that match items dynamically. The snapshot is rebuilt on every reload.
@@ -18,7 +18,7 @@ Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.prope
 ### Changed
 - Each player is now sent only the restrictions they may see. Rules with `"client_side": false` are no longer sent to clients at all. The integrated server keeps its own index, separate from the one the client receives.
 - Restriction results are merged without changing the rules they come from, and each condition is evaluated once per check.
-- Requires Arc `23.3.0` or later, for condition previews and descriptions. Development builds use `23.3.0-questlines.2` and Knot `23.3.0-questlines.5f573c8` from Maven Local.
+- Requires Arc `23.3.0` or later, Knot `23.4.0`, UILib `23.2.0`, and YAMLConfig `23.3.0`.
 
 ### Fixed
 - A rule with an unknown condition type, including one nested in an `arc:or` or `arc:and` group, no longer applies to every player. The whole rule is disabled with a warning that names the rule and the condition, and the other rules stay active. A rule with an explicitly empty `conditions` list still applies unconditionally.
