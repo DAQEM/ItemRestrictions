@@ -1,6 +1,7 @@
 package com.daqem.itemrestrictions.client;
 
 import com.daqem.itemrestrictions.ItemRestrictions;
+import com.daqem.itemrestrictions.data.ItemRestrictionManager;
 import com.daqem.itemrestrictions.data.RestrictionType;
 import com.daqem.knot.Knot;
 import com.daqem.knot.events.EventResult;
@@ -21,6 +22,10 @@ public class ItemRestrictionsClient {
 
     public static void init() {
         ClientLanguageEvent.registerConfigTranslations(ItemRestrictions.MOD_ID);
+        Knot.Events.Client.PLAYER_QUIT.register(player -> {
+            ItemRestrictionManager.getInstance().clearClientRestrictions();
+            SCREEN_RESTRICTIONS.clear();
+        });
 
         Knot.Events.Client.SCREEN_BEFORE_RENDER.register((screen, graphics, mouseX, mouseY, partialTicks) -> {
             RestrictionType restrictionType = SCREEN_RESTRICTIONS.get(screen);

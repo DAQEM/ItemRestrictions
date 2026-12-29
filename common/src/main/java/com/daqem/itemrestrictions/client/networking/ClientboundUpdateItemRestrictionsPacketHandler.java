@@ -9,8 +9,6 @@ import org.jetbrains.annotations.NotNull;
 public class ClientboundUpdateItemRestrictionsPacketHandler {
 
     public static void handle(@NotNull ClientboundUpdateItemRestrictionsPacket packet, ClientboundContext clientboundContext) {
-        if (!Minecraft.getInstance().isLocalServer()) {
-            ItemRestrictionManager.getInstance().setItemRestrictions(packet.getItemRestrictions());
-        }
+        ItemRestrictionManager.getInstance().setClientRestrictions(packet.getItemRestrictions(), Minecraft.getInstance().isLocalServer());
     }
 }

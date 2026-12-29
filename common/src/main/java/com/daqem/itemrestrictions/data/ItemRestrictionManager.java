@@ -3,7 +3,13 @@ package com.daqem.itemrestrictions.data;
 import com.daqem.itemrestrictions.ItemRestrictions;
 import com.daqem.itemrestrictions.config.ItemRestrictionsConfig;
 import com.daqem.knot.api.platform.Platform;
+import com.daqem.arc.api.action.data.ActionDataBuilder;
 import com.daqem.arc.api.action.data.IActionDataType;
+import com.daqem.arc.api.player.ArcPlayer;
+import com.daqem.itemrestrictions.networking.clientbound.ClientboundUpdateItemRestrictionsPacket;
+import com.daqem.knot.Knot;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import com.daqem.arc.data.ActionData;
 import net.minecraft.world.item.ItemStack;
 import com.google.gson.*;
@@ -31,7 +37,9 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
             .registerTypeHierarchyAdapter(ItemRestriction.class, new ItemRestriction.Serializer())
             .create();
 
-    private volatile RestrictionIndex index = new RestrictionIndex(List.of());
+    private static final RestrictionIndex EMPTY = new RestrictionIndex(List.of());
+    private volatile RestrictionIndex index = EMPTY;
+    private volatile RestrictionIndex clientIndex = EMPTY;
 
     private static ItemRestrictionManager instance;
 
@@ -152,8 +160,8 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
         ItemStack stack = data.getData(IActionDataType.ITEM_STACK);
         if (stack == null) return List.of();
         boolean client = data.getPlayer().arc$getLevel().isClientSide();
-        return index.candidates(stack.typeHolder())
-                .filter(rule -> !client || rule.isClientSide())
+        return (client ? clientIndex : index).candidates(stack.typeHolder())
+                .filter(rule -> !client || RestrictionUnlocks.visible(data.getPlayer().arc$getPlayer(), rule))
                 .filter(rule -> rule.matches(data))
                 .toList();
     }
@@ -165,5 +173,51 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
             result.merge(new RestrictionResult(rule.getRestrictionTypes()));
         }
         return result;
+    }
+
+    /** All rules safe to show to this viewer, including rules already unlocked. */
+    public List<ItemRestriction> getVisibleRestrictions(Player player) {
+        return forViewer(player).rules.values().stream()
+                .filter(rule -> RestrictionUnlocks.visible(player, rule)).toList();
+    }
+
+    private RestrictionIndex forViewer(Player player) {
+        return player.level().isClientSide() ? clientIndex : index;
+    }
+
+    /** Preview item and player state without inventing block, entity or recipe context. */
+    public List<RestrictionRequirement> getRequirements(Player player, ItemStack stack) {
+        if (stack.isEmpty() || !(player instanceof ArcPlayer arcPlayer)) return List.of();
+        var data = new ActionDataBuilder(arcPlayer, null)
+                .withData(IActionDataType.ITEM_STACK, stack)
+                .withData(IActionDataType.ITEM, stack.getItem())
+                .withData(IActionDataType.WORLD, player.level()).build();
+        return forViewer(player).candidates(stack.typeHolder())
+                .filter(rule -> !rule.getRestrictionTypes().isEmpty() && RestrictionUnlocks.visible(player, rule))
+                .filter(rule -> rule.matches(data))
+                .map(rule -> RestrictionRequirement.of(player, rule))
+                .toList();
+    }
+
+    /** Visible, provider-supplied unlocks for the currently blocking rules. */
+    public List<UnlockReference> getUnlocks(Player player, ItemStack stack) {
+        return getRequirements(player, stack).stream().flatMap(group -> group.unlocks().stream()).distinct().toList();
+    }
+
+    /** Re-send after a viewer gains or loses access to hidden information. Call on the server thread. */
+    public void syncTo(ServerPlayer player) {
+        Knot.NETWORKING.sendToPlayer(player, new ClientboundUpdateItemRestrictionsPacket(getVisibleRestrictions(player)));
+    }
+
+    /** Installs a full replacement, keeping the integrated server's authoritative index separate. */
+    public void setClientRestrictions(List<ItemRestriction> rules, boolean integrated) {
+        var replacement = new RestrictionIndex(rules);
+        clientIndex = replacement;
+        if (!integrated) index = replacement; // Preserve legacy manager lookups on remote clients.
+    }
+
+    public void clearClientRestrictions() {
+        if (index == clientIndex) index = EMPTY;
+        clientIndex = EMPTY;
     }
 }

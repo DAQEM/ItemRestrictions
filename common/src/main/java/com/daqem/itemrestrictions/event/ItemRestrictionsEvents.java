@@ -10,7 +10,6 @@ import com.daqem.itemrestrictions.data.RestrictionResult;
 import com.daqem.itemrestrictions.data.RestrictionType;
 import com.daqem.itemrestrictions.level.player.ItemRestrictionsPlayer;
 import com.daqem.itemrestrictions.networking.clientbound.ClientboundRestrictionPacket;
-import com.daqem.itemrestrictions.networking.clientbound.ClientboundUpdateItemRestrictionsPacket;
 import com.daqem.knot.Knot;
 import com.daqem.knot.events.EventPriority;
 import com.daqem.knot.events.EventResult;
@@ -218,11 +217,11 @@ public class ItemRestrictionsEvents {
         }, EventPriority.HIGHEST);
 
         Knot.Events.Player.PLAYER_JOIN.register(player ->
-                Knot.NETWORKING.sendToPlayer(player, new ClientboundUpdateItemRestrictionsPacket(ItemRestrictionManager.getInstance().getItemRestrictions())));
+                ItemRestrictionManager.getInstance().syncTo(player));
 
         Knot.Events.Server.RELOAD_SYNC_PLAYERS.register((playerList, players) -> {
             for (ServerPlayer player : players) {
-                Knot.NETWORKING.sendToPlayer(player, new ClientboundUpdateItemRestrictionsPacket(ItemRestrictionManager.getInstance().getItemRestrictions()));
+                ItemRestrictionManager.getInstance().syncTo(player);
             }
         });
 
