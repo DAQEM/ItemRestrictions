@@ -9,11 +9,14 @@ import com.daqem.arc.api.action.data.IActionDataType;
 import com.daqem.arc.api.condition.ICondition;
 import com.daqem.arc.api.condition.IConditionSerializer;
 import com.daqem.arc.data.ActionData;
+import com.daqem.arc.data.condition.item.ItemCondition;
+import com.daqem.arc.data.condition.item.ItemsCondition;
 import com.daqem.arc.data.serializer.ArcSerializer;
 import com.daqem.arc.registry.ArcRegistry;
 import com.daqem.itemrestrictions.ItemRestrictions;
 import com.google.gson.*;
 
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
@@ -166,6 +169,21 @@ public class ItemRestriction {
     @SuppressWarnings("unused")
     public List<RestrictionType> getRestrictionTypes() {
         return restrictionTypes;
+    }
+
+    /**
+     * The items this rule names through its positive item selectors, with tags expanded against the given
+     * registries. Empty when the rule targets items dynamically (inverted or nested selectors, equipment checks,
+     * or no item condition at all). Callers own the returned stacks.
+     */
+    public List<ItemStack> getTargets(RegistryAccess registries) {
+        return conditions.stream().filter(RestrictionIndex::isSelector)
+                .flatMap(condition -> switch (condition) {
+                    case ItemsCondition items -> items.getItemStacks(registries).stream();
+                    case ItemCondition item -> java.util.stream.Stream.of(item.getItemStackTemplate().create());
+                    default -> java.util.stream.Stream.<ItemStack>empty();
+                })
+                .filter(stack -> !stack.isEmpty()).toList();
     }
 
     public boolean isClientSide() {

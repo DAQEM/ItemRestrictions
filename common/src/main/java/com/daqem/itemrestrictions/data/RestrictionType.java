@@ -25,6 +25,11 @@ public enum RestrictionType {
         return "inventory." + translationKey;
     }
 
+    /** Short noun phrase for item tooltips, e.g. "crafting". */
+    public String getTooltipTranslationKey() {
+        return "type." + name().toLowerCase(java.util.Locale.ROOT);
+    }
+
     public String getGuiTranslationKey() {
         return "gui." + translationKey;
     }

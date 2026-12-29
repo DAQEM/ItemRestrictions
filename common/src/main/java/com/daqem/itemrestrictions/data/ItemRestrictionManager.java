@@ -185,7 +185,11 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
         return player.level().isClientSide() ? clientIndex : index;
     }
 
-    /** Preview item and player state without inventing block, entity or recipe context. */
+    /**
+     * Rules that block this item for the viewer, previewed with the item, player and world only. Evaluation
+     * never dispatches actions or consumes progress. Rules that need block, entity or recipe data are kept and
+     * marked {@link RestrictionRequirement#contextual()}. Works on both sides; the client only knows synced rules.
+     */
     public List<RestrictionRequirement> getRequirements(Player player, ItemStack stack) {
         if (stack.isEmpty() || !(player instanceof ArcPlayer arcPlayer)) return List.of();
         var data = new ActionDataBuilder(arcPlayer, null)
@@ -194,8 +198,20 @@ public class ItemRestrictionManager extends SimplePreparableReloadListener<List<
                 .withData(IActionDataType.WORLD, player.level()).build();
         return forViewer(player).candidates(stack.typeHolder())
                 .filter(rule -> !rule.getRestrictionTypes().isEmpty() && RestrictionUnlocks.visible(player, rule))
-                .filter(rule -> rule.matches(data))
-                .map(rule -> RestrictionRequirement.of(player, rule))
+                .flatMap(rule -> RestrictionRequirement.evaluate(player, rule, data).stream())
+                .toList();
+    }
+
+    /**
+     * Visible rules with a condition that resolves to the given reference, for "what does this quest unlock".
+     * Pair with {@link ItemRestriction#getTargets} to list the affected items.
+     */
+    public List<ItemRestriction> getRestrictionsUnlockedBy(Player player, Identifier kind, Identifier id) {
+        return getVisibleRestrictions(player).stream()
+                .filter(rule -> rule.getConditions().stream()
+                        .filter(condition -> !RestrictionIndex.isSelector(condition))
+                        .flatMap(condition -> RestrictionUnlocks.resolve(player, condition).stream())
+                        .anyMatch(reference -> reference.kind().equals(kind) && reference.id().equals(id)))
                 .toList();
     }
 
