@@ -8,6 +8,8 @@ All classes are in `com.daqem.itemrestrictions`. Everything under `data` is safe
 
 - A rule with a condition type that Arc does not know is disabled as a whole. This includes unknown types nested inside `arc:or` or `arc:and`. The log names the rule and the condition. The other rules stay active. A missing integration therefore never turns a "locked until" rule into "locked for everyone".
 - A rule with `"conditions": []` applies to every item, exactly as before. Only a condition that is present and unknown disables a rule.
+- A condition that throws while it is checked disables its rule until the next reload, with a warning. The guarded action goes ahead. `ItemRestriction.hasFailed()` reports it.
+- Each synced rule is length-prefixed. A client that cannot read one, for example because a condition type exists only on the server, drops it with a warning and keeps the rest. The server still enforces it.
 - `"client_side": false` rules are enforced on the server only. They are never sent to clients.
 
 ## Queries

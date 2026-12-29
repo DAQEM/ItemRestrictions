@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.properties` and the changelog kept at the time.
 
+## [Unreleased]
+
+### Fixed
+- A condition that throws while it is checked no longer breaks the guarded action or restricts the item. The rule is disabled with a warning that names it and the condition, and stays inactive until the next reload. `ItemRestriction.hasFailed()` reports it.
+- A client that cannot read a synced rule, for example because one of its condition types is only registered on the server, now drops that rule with a warning instead of disconnecting. The rule list packet now length-prefixes each rule, so update clients and servers together.
+
 ## [23.2.0] - 2026-12-29
 
 ### Added

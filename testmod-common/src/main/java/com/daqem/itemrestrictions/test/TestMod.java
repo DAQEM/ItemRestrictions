@@ -74,6 +74,7 @@ public class TestMod {
             if (!unconditional.isRestricted(data).isRestricted(RestrictionType.CRAFT)) {
                 throw new AssertionError("Explicitly empty conditions must remain unconditional");
             }
+            FailSafeChecks.run(player, data);
         });
     }
 

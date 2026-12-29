@@ -16,6 +16,8 @@ import com.daqem.arc.registry.ArcRegistry;
 import com.daqem.itemrestrictions.ItemRestrictions;
 import com.google.gson.*;
 
+import io.netty.buffer.Unpooled;
+
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -34,6 +36,7 @@ public class ItemRestriction {
     private final List<RestrictionType> restrictionTypes;
     private final List<ICondition> conditions;
     private final boolean clientSide;
+    private volatile boolean failed;
 
     public ItemRestriction(Identifier location, @Nullable ItemStackTemplate iconTemplate, List<RestrictionType> restrictionTypes, List<ICondition> conditions, boolean clientSide) {
         this.location = location;
@@ -49,8 +52,26 @@ public class ItemRestriction {
     }
 
     boolean matches(ActionData actionData) {
-        return actionData.getData(IActionDataType.ITEM_STACK) != null
-                && conditions.stream().allMatch(condition -> condition.isMet(actionData) != condition.isInverted());
+        if (failed || actionData.getData(IActionDataType.ITEM_STACK) == null) return false;
+        ICondition current = null;
+        try {
+            for (ICondition condition : conditions) {
+                current = condition;
+                if (condition.isMet(actionData) == condition.isInverted()) return false;
+            }
+            return true;
+        } catch (RuntimeException exception) {
+            // Never let a broken condition restrict the item for everyone, or break the action it guards.
+            failed = true;
+            ItemRestrictions.API.LOGGER.warn("Disabled item restriction {} until the next reload: condition {} failed",
+                    location, current.getType().getIdentifier(), exception);
+            return false;
+        }
+    }
+
+    /** True after a condition threw while being checked. The rule stays inactive until it is reloaded. */
+    public boolean hasFailed() {
+        return failed;
     }
 
     public static class Serializer implements JsonDeserializer<ItemRestriction>, ArcSerializer {
@@ -59,6 +80,47 @@ public class ItemRestriction {
                 Serializer::toNetwork,
                 Serializer::fromNetwork
         );
+
+        /**
+         * Length-prefixes every rule, so a client that cannot decode one (for example because a condition type
+         * is only registered on the server) drops that rule with a warning instead of disconnecting.
+         */
+        public static final StreamCodec<RegistryFriendlyByteBuf, List<ItemRestriction>> LIST_STREAM_CODEC = StreamCodec.of(
+                Serializer::listToNetwork,
+                Serializer::listFromNetwork
+        );
+
+        public static void listToNetwork(RegistryFriendlyByteBuf buf, List<ItemRestriction> restrictions) {
+            buf.writeVarInt(restrictions.size());
+            for (ItemRestriction restriction : restrictions) {
+                var entry = new RegistryFriendlyByteBuf(Unpooled.buffer(), buf.registries(), buf.ids());
+                try {
+                    toNetwork(entry, restriction);
+                    buf.writeVarInt(entry.readableBytes());
+                    buf.writeBytes(entry);
+                } finally {
+                    entry.release();
+                }
+            }
+        }
+
+        public static List<ItemRestriction> listFromNetwork(RegistryFriendlyByteBuf buf) {
+            int count = buf.readVarInt();
+            List<ItemRestriction> restrictions = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                int length = buf.readVarInt();
+                var entry = new RegistryFriendlyByteBuf(buf.readSlice(length), buf.registries(), buf.ids());
+                try {
+                    ItemRestriction restriction = fromNetwork(entry);
+                    if (entry.isReadable()) throw new IllegalStateException(entry.readableBytes() + " unread bytes");
+                    restrictions.add(restriction);
+                } catch (RuntimeException exception) {
+                    ItemRestrictions.API.LOGGER.warn("Ignored an item restriction the client could not read: {}",
+                            exception.getMessage());
+                }
+            }
+            return restrictions;
+        }
 
         @Override
         public ItemRestriction deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
