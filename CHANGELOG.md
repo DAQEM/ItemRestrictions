@@ -6,7 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versions before 1.1.2 have no git tag; they are reconstructed from `gradle.properties` and the changelog kept at the time.
 
-## [Unreleased]
+## [23.3.0] - 2026-12-29
+
+### Changed
+- Requires Arc `23.4.0` or later.
 
 ### Fixed
 - A condition that throws while it is checked no longer breaks the guarded action or restricts the item. The rule is disabled with a warning that names it and the condition, and stays inactive until the next reload. `ItemRestriction.hasFailed()` reports it.

@@ -14,12 +14,12 @@ launcher:
       - "com.daqem.knot:knot-fabric:23.4.0"
       - "com.daqem.uilib:uilib-fabric:23.2.0"
       - "com.daqem.yamlconfig:yamlconfig-fabric:23.3.0"
-      - "com.daqem.arc:arc-fabric:23.3.0"
+      - "com.daqem.arc:arc-fabric:23.4.0"
     neoforge:
       - "com.daqem.knot:knot-neoforge:23.4.0"
       - "com.daqem.uilib:uilib-neoforge:23.2.0"
       - "com.daqem.yamlconfig:yamlconfig-neoforge:23.3.0"
-      - "com.daqem.arc:arc-neoforge:23.3.0"
+      - "com.daqem.arc:arc-neoforge:23.4.0"
 
 error_policy:
   fail_on_log_error: true
