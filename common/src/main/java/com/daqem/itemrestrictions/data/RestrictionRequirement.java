@@ -15,11 +15,12 @@ import java.util.Optional;
  * <p>{@code conditions} are the rule's non-selector predicates and {@code checks} their diagnostic results from
  * ArcLib's {@link ConditionEvaluator}, in the same order. Breaking any one of them clears this rule, but other
  * rules may still block the same operation. {@code contextual} is set when a check needs block, entity or recipe
- * data that an item preview does not have, so the rule only blocks in some situations.</p>
+ * data that an item preview does not have, so the rule only blocks in some situations. {@code targeted} is set
+ * when the rule names this item through a top-level item or tag selector, as opposed to matching every item.</p>
  */
 public record RestrictionRequirement(ItemRestriction restriction, List<ICondition> conditions,
                                      List<ConditionEvaluator.Check> checks, boolean contextual,
-                                     List<UnlockReference> unlocks) {
+                                     boolean targeted, List<UnlockReference> unlocks) {
     public RestrictionRequirement {
         conditions = List.copyOf(conditions);
         checks = List.copyOf(checks);
@@ -30,6 +31,7 @@ public record RestrictionRequirement(ItemRestriction restriction, List<IConditio
     static Optional<RestrictionRequirement> evaluate(Player player, ItemRestriction rule, ActionData preview) {
         var result = ConditionEvaluator.evaluate(preview, rule.getConditions());
         boolean contextual = false;
+        boolean targeted = false;
         List<ICondition> conditions = new ArrayList<>();
         List<ConditionEvaluator.Check> checks = new ArrayList<>();
         for (int i = 0; i < result.checks().size(); i++) {
@@ -42,13 +44,15 @@ public record RestrictionRequirement(ItemRestriction restriction, List<IConditio
                 case PASS -> {}
             }
             ICondition condition = rule.getConditions().get(i);
-            if (!RestrictionIndex.isSelector(condition)) {
+            if (RestrictionIndex.isSelector(condition)) {
+                targeted = true;
+            } else {
                 conditions.add(condition);
                 checks.add(check);
             }
         }
         var unlocks = conditions.stream()
                 .flatMap(condition -> RestrictionUnlocks.resolve(player, condition).stream()).distinct().toList();
-        return Optional.of(new RestrictionRequirement(rule, conditions, checks, contextual, unlocks));
+        return Optional.of(new RestrictionRequirement(rule, conditions, checks, contextual, targeted, unlocks));
     }
 }

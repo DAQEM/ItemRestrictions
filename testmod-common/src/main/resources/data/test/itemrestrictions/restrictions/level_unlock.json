@@ -1,0 +1,7 @@
+{
+  "types": ["craft", "use_item"],
+  "conditions": [
+    {"type": "arc:items", "items": ["minecraft:flint"]},
+    {"type": "itemrestrictions_test:unlock_level", "inverted": true, "level": 5}
+  ]
+}

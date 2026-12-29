@@ -1623,3 +1623,73 @@ cases:
       - assert:
           expr: 'acacia_planks_blk.block == "minecraft:acacia_planks"'
           message: "Placing unrestricted minecraft:acacia_planks must work"
+
+  - name: unlock_tooltip_opener_and_visibility_sync
+    steps:
+      - client.alice.i18n.get: { key: "itemrestrictions.tooltip.contextual", save_as: t_restricted }
+      - client.alice.i18n.get: { key: "itemrestrictions.type.craft", save_as: t_craft }
+      - client.alice.i18n.get: { key: "key.itemrestrictions.open_unlock", save_as: t_key }
+      - assert:
+          expr: 't_restricted.value != "itemrestrictions.tooltip.contextual" && t_craft.value != "itemrestrictions.type.craft" && t_key.value != "key.itemrestrictions.open_unlock"'
+          message: "Tooltip and key translations must resolve"
+      - fs.assert_exists:
+          path: "config/itemrestrictions/item-restrictions-client.yaml"
+          scope: client.alice
+          exists: true
+      - client.alice.screen.close: {}
+      - server.player.clear_inventory: { name: "alice" }
+      - server.run_command: { command: "tag alice remove ir_reveal" }
+      - server.run_command: { command: "xp set alice 0 levels" }
+      - server.player.give: { name: "alice", item: "minecraft:flint", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - server.run_command: { command: "irtest_checks true", as_player: alice, save_as: r }
+      - assert: { expr: "r.success == true && r.result == 1", message: "${r.output}" }
+      # Hover the flint in hotbar slot 0 (8, 142) of the 176x166 survival inventory, then open its unlock reference.
+      - client.alice.input.key: { key: "key.keyboard.e", action: "tap" }
+      - wait_until: { timeout_ticks: 40, interval_ticks: 2, actor: client.alice, call: { client.alice.screen.inspect: { save_as: s } }, expr: "s.open == true && contains(s.class_name, 'InventoryScreen')" }
+      - client.alice.input.mouse_move: { x: "${(s.width - 176) / 2 + 16}", y: "${(s.height - 166) / 2 + 150}" }
+      - client.alice.wait_ticks: { ticks: 5 }
+      - client.alice.screenshot: { name: restricted_tooltip }
+      - client.alice.input.key: { key: "key.keyboard.o", action: "tap" }
+      - wait_until: { timeout_ticks: 60, interval_ticks: 2, actor: server, call: { server.run_command: { command: "irtest_opened_ready", save_as: ready } }, expr: "ready.result == 1" }
+      - server.run_command: { command: "irtest_opened_result false", save_as: o }
+      - assert: { expr: "o.result == 1", message: "${o.output}" }
+      # Revealing hidden information only reaches the client through an explicit resync.
+      - server.run_command: { command: "tag alice add ir_reveal" }
+      - server.run_command: { command: "irtest_checks true", as_player: alice, save_as: r }
+      - assert: { expr: "r.success == true && r.result == 1", message: "${r.output}" }
+      - server.run_command: { command: "irtest_sync", as_player: alice }
+      - client.alice.wait_ticks: { ticks: 5 }
+      - client.alice.input.mouse_move: { x: "${(s.width - 176) / 2 + 15}", y: "${(s.height - 166) / 2 + 149}" }
+      - client.alice.wait_ticks: { ticks: 5 }
+      - client.alice.input.key: { key: "key.keyboard.o", action: "tap" }
+      - wait_until: { timeout_ticks: 60, interval_ticks: 2, actor: server, call: { server.run_command: { command: "irtest_opened_ready", save_as: ready } }, expr: "ready.result == 1" }
+      - server.run_command: { command: "irtest_opened_result true", save_as: o }
+      - assert: { expr: "o.result == 1", message: "${o.output}" }
+      - client.alice.screen.close: {}
+
+  - name: unlock_and_reload_rebuild_index
+    steps:
+      - server.run_command: { command: "tag alice remove ir_reveal" }
+      - server.run_command: { command: "xp set alice 5 levels" }
+      - server.wait_ticks: { ticks: 2 }
+      - server.run_command: { command: "irtest_checks false", as_player: alice, save_as: r }
+      - assert: { expr: "r.success == true && r.result == 1", message: "${r.output}" }
+      - server.run_command: { command: "xp set alice 0 levels" }
+      - server.run_command: { command: "reload" }
+      - server.wait_ticks: { ticks: 60 }
+      - server.run_command: { command: "irtest_checks true", as_player: alice, save_as: r }
+      - assert: { expr: "r.success == true && r.result == 1", message: "${r.output}" }
+      # The reload resync applies the current visibility, dropping the secret rule again.
+      - server.player.clear_inventory: { name: "alice" }
+      - server.player.give: { name: "alice", item: "minecraft:flint", count: 1 }
+      - server.wait_ticks: { ticks: 5 }
+      - client.alice.input.key: { key: "key.keyboard.e", action: "tap" }
+      - wait_until: { timeout_ticks: 40, interval_ticks: 2, actor: client.alice, call: { client.alice.screen.inspect: { save_as: s } }, expr: "s.open == true && contains(s.class_name, 'InventoryScreen')" }
+      - client.alice.input.mouse_move: { x: "${(s.width - 176) / 2 + 16}", y: "${(s.height - 166) / 2 + 150}" }
+      - client.alice.wait_ticks: { ticks: 5 }
+      - client.alice.input.key: { key: "key.keyboard.o", action: "tap" }
+      - wait_until: { timeout_ticks: 60, interval_ticks: 2, actor: server, call: { server.run_command: { command: "irtest_opened_ready", save_as: ready } }, expr: "ready.result == 1" }
+      - server.run_command: { command: "irtest_opened_result false", save_as: o }
+      - assert: { expr: "o.result == 1", message: "${o.output}" }
+      - client.alice.screen.close: {}

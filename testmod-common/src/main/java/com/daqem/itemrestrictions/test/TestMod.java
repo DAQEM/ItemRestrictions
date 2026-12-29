@@ -7,6 +7,10 @@ import com.daqem.itemrestrictions.data.ItemRestriction;
 import com.daqem.itemrestrictions.data.ItemRestrictionManager;
 import com.daqem.itemrestrictions.data.RestrictionType;
 import com.daqem.knot.Knot;
+import com.daqem.knot.api.platform.Platform;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.Commands;
 import net.minecraft.world.item.Items;
 import com.mojang.logging.LogUtils;
 import net.minecraft.network.chat.Component;
@@ -18,7 +22,42 @@ public class TestMod {
     public static final String MOD_ID = "itemrestrictions_test";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    private static String opened = "";
+
     public static void init() {
+        UnlockLevelCondition.init();
+        TestUnlocks.init();
+        Platform.INFO.executeOnPhysicalClient(() -> TestModClient::init);
+        Knot.Events.Server.COMMAND_REGISTER.register((dispatcher, registry, selection) -> {
+            dispatcher.register(Commands.literal("irtest_checks")
+                    .then(Commands.argument("locked", BooleanArgument.bool()).executes(context -> {
+                        try {
+                            TestChecks.server(context.getSource().getPlayerOrException(), BooleanArgument.getBool(context, "locked"));
+                            return 1;
+                        } catch (AssertionError error) {
+                            context.getSource().sendFailure(Component.literal(error.getMessage()));
+                            return 0;
+                        }
+                    })));
+            dispatcher.register(Commands.literal("irtest_sync").executes(context -> {
+                ItemRestrictionManager.getInstance().syncTo(context.getSource().getPlayerOrException());
+                return 1;
+            }));
+            dispatcher.register(Commands.literal("irtest_opened")
+                    .then(Commands.argument("report", StringArgument.greedyString()).executes(context -> {
+                        opened = StringArgument.getString(context, "report");
+                        return 1;
+                    })));
+            dispatcher.register(Commands.literal("irtest_opened_ready").executes(context -> opened.isEmpty() ? 0 : 1));
+            dispatcher.register(Commands.literal("irtest_opened_result")
+                    .then(Commands.argument("secret", BooleanArgument.bool()).executes(context -> {
+                        String expected = TestUnlocks.id(5) + " ok secret=" + BooleanArgument.getBool(context, "secret");
+                        boolean passed = opened.equals(expected);
+                        if (!passed) context.getSource().sendFailure(Component.literal("Expected '" + expected + "' but got '" + opened + "'"));
+                        opened = "";
+                        return passed ? 1 : 0;
+                    })));
+        });
         Knot.Events.Player.PLAYER_JOIN.register(player -> {
             var manager = ItemRestrictionManager.getInstance();
             if (manager.getItemRestriction(Identifier.parse("test:unknown")) != null

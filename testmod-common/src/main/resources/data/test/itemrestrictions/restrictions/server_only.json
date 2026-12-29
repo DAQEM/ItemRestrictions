@@ -1,0 +1,7 @@
+{
+  "types": ["interact_block"],
+  "client_side": false,
+  "conditions": [
+    {"type": "arc:items", "items": ["minecraft:flint"]}
+  ]
+}

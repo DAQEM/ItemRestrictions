@@ -124,8 +124,10 @@ public final class RestrictionTooltips {
         // Search trees build tooltips for every item off-thread; only decorate what a player is looking at.
         if (player == null || stack.isEmpty() || minecraft.gui.screen() == null || !minecraft.isSameThread()) return;
         List<RestrictionRequirement> requirements = requirements(player, stack);
-        if (ItemRestrictionsClientConfig.showTooltips.get() && !requirements.isEmpty()) {
-            appendDefault(minecraft, requirements, lines);
+        if (ItemRestrictionsClientConfig.showTooltips.get()) {
+            // A block- or entity-only rule matches every item in a preview; only show it where it names the item.
+            var shown = requirements.stream().filter(r -> !r.contextual() || r.targeted()).toList();
+            if (!shown.isEmpty()) appendDefault(minecraft, shown, lines);
         }
         var context2 = new Context(player, stack, flag, requirements, lines);
         for (Extension extension : EXTENSIONS) {
